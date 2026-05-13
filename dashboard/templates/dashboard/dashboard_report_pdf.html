@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Resumen Financiero</title>
+    <style>
+        * { margin: 0; padding: 0; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #1a1a2e; background: #ffffff; }
+
+        @page {
+            size: letter;
+            margin: 0.65in 0.7in 0.8in 0.7in;
+        }
+
+        /* barra multicolor simulada con una sola */
+        .header-bar { background-color: #2563eb; height: 6px; margin-bottom: 22px; }
+
+        .header-table { width: 100%; margin-bottom: 28px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px; }
+        .header-table td { vertical-align: middle; }
+        .brand { font-size: 10px; font-weight: bold; color: #2563eb; letter-spacing: 1.5px; text-transform: uppercase; }
+        .report-title { font-size: 26px; font-weight: bold; color: #0f172a; line-height: 1.2; margin-top: 4px; }
+        .report-subtitle { font-size: 11px; color: #64748b; margin-top: 3px; }
+        .header-right { text-align: right; font-size: 10px; color: #64748b; line-height: 1.8; }
+
+        .user-box { width: 100%; border: 1px solid #e2e8f0; margin-bottom: 24px; border-collapse: collapse; }
+        .user-box td { padding: 10px 16px; font-size: 11px; border-right: 1px solid #e2e8f0; vertical-align: top; }
+        .user-box td:last-child { border-right: none; }
+        .ub-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 4px; }
+        .ub-value { font-size: 12px; font-weight: bold; color: #0f172a; }
+
+        /* FINANZAS — 3 cards */
+        .finance-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+        .fc { padding: 16px 18px; border: 1px solid #e2e8f0; border-top: 4px solid #94a3b8; background-color: #f8fafc; vertical-align: top; }
+        .fc.income  { border-top-color: #16a34a; background-color: #f0fdf4; }
+        .fc.expense { border-top-color: #dc2626; background-color: #fef2f2; }
+        .fc.balance { border-top-color: #2563eb; background-color: #eff6ff; }
+        .fc .fc-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin-bottom: 8px; }
+        .fc .fc-value { font-size: 22px; font-weight: bold; }
+        .fc.income  .fc-value { color: #16a34a; }
+        .fc.expense .fc-value { color: #dc2626; }
+        .fc.balance .fc-value { color: #2563eb; }
+        .fc-spacer { width: 8px; }
+
+        /* BTC — 4 cards */
+        .btc-table { width: 100%; border-collapse: collapse; margin-bottom: 22px; }
+        .bc { padding: 13px 15px; border: 1px solid #e2e8f0; background-color: #fffbeb; border-top: 3px solid #f59e0b; vertical-align: top; }
+        .bc-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 5px; }
+        .bc-value { font-size: 15px; font-weight: bold; color: #d97706; font-family: monospace; }
+
+        .section-header { background-color: #f1f5f9; padding: 9px 14px; border-left: 4px solid #2563eb; margin-bottom: 0; }
+        .section-header h3 { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #334155; }
+        .section-header.green { border-left-color: #16a34a; }
+        .section-header.orange { border-left-color: #f59e0b; }
+
+        /* GOALS TABLE */
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 11px; }
+        .data-table thead tr { background-color: #0f172a; }
+        .data-table thead th { padding: 9px 11px; text-align: left; font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #e2e8f0; }
+        .data-table thead th.right { text-align: right; }
+        .data-table tbody tr { background-color: #ffffff; }
+        .data-table tbody tr.row-alt { background-color: #f8fafc; }
+        .data-table tbody td { padding: 9px 11px; border-bottom: 1px solid #e2e8f0; color: #334155; vertical-align: middle; }
+        .data-table tbody td.right { text-align: right; }
+
+        /* Progress bar */
+        .progress-outer { width: 100%; height: 8px; background-color: #e2e8f0; border: 1px solid #cbd5e1; }
+        .progress-inner { height: 8px; background-color: #16a34a; }
+        .progress-inner.near { background-color: #f59e0b; }
+        .progress-inner.done { background-color: #2563eb; }
+
+        .badge-done { font-size: 9px; font-weight: bold; padding: 2px 7px; border: 1px solid #bfdbfe; background-color: #dbeafe; color: #1e40af; }
+        .badge-prog { font-size: 9px; font-weight: bold; padding: 2px 7px; border: 1px solid #d1fae5; background-color: #d1fae5; color: #065f46; }
+
+        .footer-bar { background-color: #f1f5f9; border-top: 2px solid #2563eb; padding: 10px 0; text-align: center; margin-top: 30px; }
+        .footer-bar p { font-size: 9px; color: #94a3b8; line-height: 1.7; }
+        .footer-bar strong { color: #2563eb; }
+
+        /* Footer fijo en cada página */
+        .pdf-page-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            border-top: 1px solid #e2e8f0;
+            padding: 6px 0;
+            text-align: center;
+            font-size: 9px;
+            color: #aaaaaa;
+            font-family: Helvetica, Arial, sans-serif;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+{% load decimal_format %}
+
+<div class="header-bar"></div>
+
+<table class="header-table">
+    <tr>
+        <td width="60%">
+            <div class="brand">Finance App</div>
+            <div class="report-title">Resumen Financiero</div>
+            <div class="report-subtitle">Financial Summary Report &middot; Generado el {{ report_date }}</div>
+        </td>
+        <td width="40%">
+            <div class="header-right">
+                <strong style="font-size:12px; color:#0f172a; display:block;">{{ user.get_full_name|default:user.username }}</strong>
+                {{ user.email|default:"" }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- USER BOX -->
+<table class="user-box">
+    <tr>
+        <td width="34%"><div class="ub-label">Usuario</div><div class="ub-value">{{ user.get_full_name|default:user.username }}</div></td>
+        <td width="33%"><div class="ub-label">Correo electrónico</div><div class="ub-value" style="font-size:11px;">{{ user.email|default:"—" }}</div></td>
+        <td width="33%"><div class="ub-label">Fecha del reporte</div><div class="ub-value">{{ report_date }}</div></td>
+    </tr>
+</table>
+
+<!-- FINANZAS GENERALES -->
+<div class="section-header"><h3>Finanzas Generales</h3></div>
+<table class="finance-table" style="margin-top:6px;">
+    <tr>
+        <td class="fc income">
+            <div class="fc-label">Total Ingresos</div>
+            <div class="fc-value">${{ total_income|currency_format }}</div>
+        </td>
+        <td class="fc-spacer"></td>
+        <td class="fc expense">
+            <div class="fc-label">Total Gastos</div>
+            <div class="fc-value">${{ total_expenses|currency_format }}</div>
+        </td>
+        <td class="fc-spacer"></td>
+        <td class="fc balance">
+            <div class="fc-label">Balance</div>
+            <div class="fc-value">${{ balance|currency_format }}</div>
+        </td>
+    </tr>
+</table>
+<br>
+
+<!-- PORTAFOLIO BTC -->
+<div class="section-header orange"><h3>Portafolio Bitcoin (BTC)</h3></div>
+<table class="btc-table" style="margin-top:6px;">
+    <tr>
+        <td class="bc">
+            <div class="bc-label">BTC Total</div>
+            <div class="bc-value">{{ btc_metrics.btc_total|default:"0.00000000" }}</div>
+        </td>
+        <td width="6px"></td>
+        <td class="bc">
+            <div class="bc-label">USD Invertido</div>
+            <div class="bc-value">${{ btc_metrics.total_usd_invertido|default:"0.00"|floatformat:2 }}</div>
+        </td>
+        <td width="6px"></td>
+        <td class="bc">
+            <div class="bc-label">Valor Actual</div>
+            <div class="bc-value">${{ btc_metrics.valor_actual|default:"0.00"|floatformat:2 }}</div>
+        </td>
+        <td width="6px"></td>
+        <td class="bc">
+            <div class="bc-label">ROI</div>
+            <div class="bc-value">{{ btc_metrics.roi|default:"—" }}</div>
+        </td>
+    </tr>
+</table>
+<br>
+
+<!-- METAS DE AHORRO -->
+{% if goals %}
+<div class="section-header green"><h3>Metas de Ahorro</h3></div>
+<table class="data-table" style="margin-top:0;">
+    <thead>
+        <tr>
+            <th>Meta</th>
+            <th class="right" style="width:90px;">Aportado</th>
+            <th class="right" style="width:90px;">Objetivo</th>
+            <th style="width:130px;">Progreso</th>
+            <th style="width:75px; text-align:center;">Estado</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for goal in goals %}
+        <tr{% if forloop.counter|divisibleby:2 %} class="row-alt"{% endif %}>
+            <td style="font-weight:600;">{{ goal.title|truncatechars:40 }}</td>
+            <td class="right">${{ goal.amount_contributed|floatformat:2 }}</td>
+            <td class="right">${{ goal.target_amount|floatformat:2 }}</td>
+            <td style="padding-right:14px;">
+                <table style="width:100%; border-collapse:collapse; margin-bottom:3px;">
+                    <tr>
+                        <td class="progress-outer" style="padding:0;">
+                            <div class="progress-inner{% if goal.progress >= 100 %} done{% elif goal.progress >= 75 %} near{% endif %}"
+                                 style="width:{% if goal.progress %}{{ goal.progress|floatformat:0 }}{% else %}0{% endif %}%;"></div>
+                        </td>
+                    </tr>
+                </table>
+                <span style="font-size:10px; color:#64748b;">{{ goal.progress|floatformat:1 }}%</span>
+            </td>
+            <td style="text-align:center;">
+                {% if goal.progress >= 100 %}
+                    <span class="badge-done">Completada</span>
+                {% else %}
+                    <span class="badge-prog">En curso</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<div class="footer-bar">
+    <p><strong>Finance App</strong> &middot; Resumen financiero confidencial<br>
+    Documento generado automáticamente el {{ report_date }}. Uso exclusivo del usuario.</p>
+</div>
+
+
+    <!-- FIXED PAGE FOOTER — xhtml2pdf renders this on every page -->
+    <div class="pdf-page-footer">
+        <strong style="color:#2563eb;">Finance App</strong>
+        &nbsp;&middot;&nbsp; Resumen Financiero
+        &nbsp;&middot;&nbsp; P&#225;gina <pdf:pagenumber> de <pdf:pagecount>
+    </div>
+</body>
+</html>

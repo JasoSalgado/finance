@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+
+{% block title %}Eliminar meta{% endblock %}
+
+{% block content %}
+<h2 class="section-title">Eliminar meta</h2>
+
+<div class="card shadow-sm mt-3">
+    <div class="card-body">
+        <h5 class="mb-3">¿Seguro que deseas eliminar la meta?</h5>
+
+        <p class="mb-4">
+            <strong>{{ goal.title }}</strong><br>
+            Objetivo: ${{ goal.target_amount|currency_format }}<br>
+            Progreso actual: ${{ goal.current_amount|currency_format }}
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <button class="btn btn-danger">Sí, eliminar</button>
+            <a href="{% url 'goals:list' %}" class="btn btn-secondary ms-2">Cancelar</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

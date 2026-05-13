@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Transacciones Recurrentes{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1>Transacciones Recurrentes</h1>
+  <a href="{% url 'recurring:create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Nueva
+  </a>
+</div>
+
+{% if items %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Monto</th>
+        <th>Categoría</th>
+        <th>Frecuencia</th>
+        <th>Próximo día</th>
+        <th>Estado</th>
+        <th>Última ejecución</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rt in items %}
+      <tr>
+        <td class="fw-semibold">{{ rt.name }}</td>
+        <td>
+          <span class="badge {% if rt.type == 'income' %}bg-success{% else %}bg-danger{% endif %}">
+            {{ rt.get_type_display }}
+          </span>
+        </td>
+        <td>${{ rt.amount|floatformat:2 }}</td>
+        <td>{{ rt.category }}</td>
+        <td>{{ rt.get_frequency_display }}</td>
+        <td>Día {{ rt.day_of_month }}</td>
+        <td>
+          {% if rt.is_active %}
+            <span class="badge bg-success">Activa</span>
+          {% else %}
+            <span class="badge bg-secondary">Pausada</span>
+          {% endif %}
+        </td>
+        <td class="text-muted small">{{ rt.last_run|default:"Nunca" }}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{% url 'recurring:run_now' rt.pk %}" class="btn btn-success btn-sm" title="Generar ahora">
+              <i class="bi bi-play-fill"></i>
+            </a>
+            <a href="{% url 'recurring:edit' rt.pk %}" class="btn btn-warning btn-sm">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <a href="{% url 'recurring:delete' rt.pk %}" class="btn btn-danger btn-sm">
+              <i class="bi bi-trash"></i>
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card text-center py-5">
+  <div class="card-body">
+    <div class="fs-1 mb-3">🔁</div>
+    <h5>Sin transacciones recurrentes</h5>
+    <p class="text-muted">Define ingresos o gastos que se repiten (sueldo, renta, suscripciones…)</p>
+    <a href="{% url 'recurring:create' %}" class="btn btn-primary">Crear primera transacción</a>
+  </div>
+</div>
+{% endif %}
+
+
+
+{% endblock %}

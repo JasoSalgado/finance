@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión — Finance App{% endblock %}
+{% block content %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  body { font-family: 'DM Sans', sans-serif; }
+
+  .auth-wrap {
+    min-height: calc(100vh - 60px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: linear-gradient(135deg, #f0f4ff 0%, #faf5ff 50%, #f0fdf4 100%);
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(79,70,229,.10), 0 1px 3px rgba(0,0,0,.06);
+    overflow: hidden;
+    animation: slideUp .4s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .auth-header {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    padding: 2rem 2.5rem 1.75rem;
+    color: #fff;
+  }
+  .auth-header .brand { font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .75; margin-bottom: .4rem; }
+  .auth-header h1 { font-size: 1.65rem; font-weight: 700; margin: 0 0 .25rem; letter-spacing: -.03em; }
+  .auth-header p  { font-size: .88rem; opacity: .8; margin: 0; }
+  .auth-body { padding: 2rem 2.5rem 2.5rem; }
+
+  .field { margin-bottom: 1.15rem; }
+  .field-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: .4rem;
+  }
+  .field label, .field-row label {
+    font-size: .8rem;
+    font-weight: 600;
+    color: #374151;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .field-row .forgot {
+    font-size: .78rem;
+    color: #4f46e5;
+    text-decoration: none;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .field-row .forgot:hover { text-decoration: underline; }
+
+  .field input {
+    width: 100%;
+    padding: .68rem 1rem;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: .95rem;
+    font-family: inherit;
+    color: #111827;
+    background: #fafafa;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+    outline: none;
+  }
+  .field input:focus {
+    border-color: #4f46e5;
+    background: #fff;
+    box-shadow: 0 0 0 3.5px rgba(79,70,229,.13);
+  }
+  .field input.error { border-color: #ef4444; background: #fff8f8; }
+
+  .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: .4rem;
+    margin-top: .4rem;
+    font-size: .8rem;
+    color: #dc2626;
+    animation: fadeIn .2s ease;
+  }
+  .field-error::before { content: '⚠'; flex-shrink: 0; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+
+  .btn-submit {
+    width: 100%;
+    padding: .8rem;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: .95rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: .5rem;
+    transition: opacity .15s, transform .1s, box-shadow .15s;
+    box-shadow: 0 4px 14px rgba(79,70,229,.35);
+    letter-spacing: .01em;
+  }
+  .btn-submit:hover  { opacity: .93; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(79,70,229,.4); }
+  .btn-submit:active { transform: translateY(0); }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.4rem 0;
+    color: #d1d5db;
+    font-size: .78rem;
+    font-weight: 500;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #f3f4f6; }
+
+  .btn-demo {
+    width: 100%;
+    padding: .7rem;
+    background: #f9fafb;
+    color: #374151;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: .88rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+  }
+  .btn-demo:hover { border-color: #4f46e5; color: #4f46e5; background: #f5f3ff; }
+
+  .auth-footer { text-align: center; margin-top: 1.5rem; font-size: .875rem; color: #9ca3af; }
+  .auth-footer a { color: #4f46e5; text-decoration: none; font-weight: 600; }
+  .auth-footer a:hover { text-decoration: underline; }
+</style>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="brand">Finance App</div>
+      <h1>Iniciar sesión</h1>
+      <p>Bienvenido de nuevo</p>
+    </div>
+    <div class="auth-body">
+
+      {% if messages %}
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags }} py-2 mb-3">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="field">
+          <label for="id_username">Nombre de usuario</label>
+          <input type="text" name="username" id="id_username"
+                 class="{% if form.non_field_errors %}error{% endif %}"
+                 value="{{ form.username.value|default:'' }}"
+                 autocomplete="username" autofocus required>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="id_password">Contraseña</label>
+            <a href="{% url 'users:password_reset' %}" class="forgot">¿Olvidaste tu contraseña?</a>
+          </div>
+          <input type="password" name="password" id="id_password"
+                 class="{% if form.non_field_errors %}error{% endif %}"
+                 autocomplete="current-password" required>
+          {% if form.non_field_errors %}
+            <div class="field-error">Usuario o contraseña incorrectos.</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn-submit">Entrar →</button>
+      </form>
+
+      <div class="divider">o continúa con</div>
+
+      <a href="{% url 'users:demo_login' %}" class="btn-demo">
+        🧪 Probar con cuenta demo
+      </a>
+
+      <div class="auth-footer">
+        ¿No tienes cuenta? <a href="{% url 'users:register' %}">Regístrate gratis</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

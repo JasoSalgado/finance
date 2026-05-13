@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+{% load currency_tags %}
+
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1>Dashboard</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'dashboard:export_pdf' %}" class="btn btn-outline-primary">
+      Exportar PDF
+    </a>
+    <a href="{% url 'dashboard:export_csv' %}" class="btn btn-outline-secondary">
+      Exportar CSV
+    </a>
+  </div>
+</div>
+
+<!-- ======== ALERTAS IA (carga asíncrona) ======== -->
+<section class="mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <h2 class="section-title mb-0">🤖 Recomendaciones del Asesor IA</h2>
+    <button id="btn-refresh-alerts" class="btn btn-sm btn-outline-secondary" title="Actualizar recomendaciones">
+      <i class="bi bi-arrow-clockwise"></i> Actualizar
+    </button>
+  </div>
+
+  <div id="ai-alerts-container">
+    <!-- Skeleton mientras carga -->
+    <div id="ai-alerts-loading" class="row g-2">
+      <div class="col-12 col-md-6">
+        <div class="alert alert-secondary mb-0 py-2 px-3 d-flex align-items-center gap-2">
+          <span class="spinner-border spinner-border-sm text-secondary" role="status"></span>
+          <span class="text-muted small">Analizando tus finanzas…</span>
+        </div>
+      </div>
+    </div>
+    <div id="ai-alerts-content" class="row g-2" style="display:none!important"></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const LOAD_URL    = "{% url 'ai_advisor:load_alerts' %}";
+  const REFRESH_URL = "{% url 'ai_advisor:refresh_alerts' %}";
+  const CSRF        = "{{ csrf_token }}";
+
+  function renderAlerts(alerts, container) {
+    if (!alerts || !alerts.length) {
+      container.innerHTML = '<div class="col-12"><p class="text-muted small">Sin recomendaciones disponibles en este momento.</p></div>';
+      return;
+    }
+    container.innerHTML = alerts.map(a => `
+      <div class="col-12 col-md-6">
+        <div class="alert alert-${a.level} mb-0 py-2 px-3 d-flex align-items-start gap-2" role="alert">
+          <span class="fs-5">${a.icon}</span>
+          <div>
+            <strong>${a.title}</strong>
+            <div class="small">${a.message}</div>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  async function fetchAlerts(url, method = 'GET') {
+    const loading = document.getElementById('ai-alerts-loading');
+    const content = document.getElementById('ai-alerts-content');
+    const btn     = document.getElementById('btn-refresh-alerts');
+
+    loading.style.removeProperty('display');
+    content.style.setProperty('display', 'none', 'important');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
+
+    try {
+      const opts = { method, headers: { 'X-CSRFToken': CSRF } };
+      const res  = await fetch(url, opts);
+      const data = await res.json();
+      renderAlerts(data.alerts || [], content);
+    } catch (e) {
+      content.innerHTML = '<div class="col-12"><p class="text-muted small">No se pudieron cargar las recomendaciones.</p></div>';
+    } finally {
+      loading.style.setProperty('display', 'none', 'important');
+      content.style.removeProperty('display');
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Actualizar'; }
+    }
+  }
+
+  // Carga inicial automática al abrir el dashboard
+  fetchAlerts(LOAD_URL, 'GET');
+
+  // Botón de actualizar forzado
+  document.getElementById('btn-refresh-alerts')?.addEventListener('click', () => {
+    fetchAlerts(REFRESH_URL, 'POST');
+  });
+})();
+</script>
+
+<!-- ======== GRÁFICAS ======== -->
+{% if chart_data %}
+<h2 class="section-title">Análisis</h2>
+<div class="row g-3 mb-4">
+
+  <!-- Ingresos vs Gastos (barras) -->
+  <div class="col-12 col-lg-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <h6 class="card-title text-muted mb-3">Ingresos vs Gastos — últimos 6 meses</h6>
+        <canvas id="chartBar" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gastos por categoría (dona) -->
+  <div class="col-12 col-lg-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <h6 class="card-title text-muted mb-3">Gastos por categoría</h6>
+        <canvas id="chartDonut" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const isDark   = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+  const textColor = isDark ? '#ccc' : '#555';
+  const gridColor = isDark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)';
+
+  Chart.defaults.color = textColor;
+  Chart.defaults.borderColor = gridColor;
+
+  // ── Barras: ingresos vs gastos ───────────────────
+  new Chart(document.getElementById('chartBar'), {
+    type: 'bar',
+    data: {
+      labels: {{ chart_data.bar_labels|safe }},
+      datasets: [
+        {
+          label: 'Ingresos',
+          data:  {{ chart_data.bar_income|safe }},
+          backgroundColor: 'rgba(34,197,94,.75)',
+          borderRadius: 4,
+        },
+        {
+          label: 'Gastos',
+          data:  {{ chart_data.bar_expenses|safe }},
+          backgroundColor: 'rgba(239,68,68,.75)',
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString() } },
+      },
+    },
+  });
+
+  // ── Dona: gastos por categoría ───────────────────
+  const donutLabels = {{ chart_data.donut_labels|safe }};
+  const donutValues = {{ chart_data.donut_values|safe }};
+
+  if (donutValues.length) {
+    const COLORS = ['#6366f1','#f59e0b','#10b981','#ef4444','#3b82f6','#8b5cf6','#ec4899','#14b8a6'];
+    new Chart(document.getElementById('chartDonut'), {
+      type: 'doughnut',
+      data: {
+        labels: donutLabels,
+        datasets: [{
+          data:            donutValues,
+          backgroundColor: COLORS.slice(0, donutValues.length),
+          borderWidth:     2,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 12 } },
+          tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.toLocaleString()}` } },
+        },
+      },
+    });
+  }
+})();
+</script>
+{% endif %}
+
+<!-- ======== PRESUPUESTOS DEL MES ======== -->
+{% if budgets_data %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="section-title mb-0">Presupuestos del mes</h2>
+  <a href="{% url 'budgets:list' %}" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+</div>
+<div class="row g-2 mb-4">
+  {% for item in budgets_data %}
+  <div class="col-12 col-md-6 col-lg-4">
+    <div class="card">
+      <div class="card-body py-2 px-3">
+        <div class="d-flex justify-content-between">
+          <small class="fw-semibold">{{ item.budget.category }}</small>
+          <small class="
+            {% if item.status == 'danger' %}text-danger
+            {% elif item.status == 'warning' %}text-warning
+            {% else %}text-success{% endif %}">
+            {{ item.pct_real }}%
+          </small>
+        </div>
+        <div class="progress mt-1" style="height:6px">
+          <div class="progress-bar
+            {% if item.status == 'danger' %}bg-danger
+            {% elif item.status == 'warning' %}bg-warning
+            {% else %}bg-success{% endif %}"
+            style="width:{{ item.pct }}%"></div>
+        </div>
+        <small class="text-muted">${{ item.spent }} / ${{ item.budget.amount }}</small>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6>Total ingresos</h6>
+        <p class="fs-4">{{ total_income|to_currency:request.user }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6>Total gastos</h6>
+        <p class="fs-4">{{ total_expenses|to_currency:request.user }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6>Balance</h6>
+        <p class="fs-4">{{ balance|to_currency:request.user }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== BTC ======== -->
+<h2 class="section-title">BTC</h2>
+
+<div class="row g-3">
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6>BTC total</h6>
+        <p>{{ btc_metrics.btc_total|decimal_us_format:8 }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6>Total USD invertido</h6>
+        <p>${{ btc_metrics.total_usd_invertido|currency_format }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6>Valor actual</h6>
+        <p>${{ btc_metrics.valor_actual|default:"0"|currency_format }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6>ROI %</h6>
+        <p>{{ btc_metrics.roi|default:"-" }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== METAS ======== -->
+<h2 class="section-title">Metas</h2>
+
+<table class="table table-hover align-middle shadow-sm">
+    <thead>
+        <tr>
+            <th style="width: 25%;">Título</th>
+            <th style="width: 20%;">Progreso</th>
+            <th style="width: 20%;">Aportaciones</th>
+            <th style="width: 35%;" class="text-end">Acciones</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for goal in goals %}
+        <tr>
+            <td class="fw-semibold">{{ goal.title }}</td>
+
+            <td><strong>{{ goal.progress|percentage_format }}</strong></td>
+
+            <td class="text-end">
+                <a href="{% url 'goals:contributions' goal.id %}" class="btn btn-info btn-sm">Ver</a>
+            </td>
+
+            <td class="text-end">
+                <div class="action-buttons">
+                    <a href="{% url 'goals:contribute' goal.id %}" class="btn btn-success btn-sm">Aportar</a>
+                    <a href="{% url 'goals:edit' goal.id %}" class="btn btn-warning btn-sm">Editar</a>
+                    <a href="{% url 'goals:delete' goal.id %}" class="btn btn-danger btn-sm">Eliminar</a>
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4" class="text-center">No hay metas registradas.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+
+<!-- ======== TRANSACCIONES RECIENTES ======== -->
+{% if recent_transactions %}
+<div class="d-flex justify-content-between align-items-center mb-2 mt-4">
+  <h2 class="section-title mb-0">Últimas transacciones</h2>
+  <div class="d-flex gap-2">
+    <a href="{% url 'income:list' %}" class="btn btn-sm btn-outline-success">+ Ingreso</a>
+    <a href="{% url 'expenses:list' %}" class="btn btn-sm btn-outline-danger">+ Gasto</a>
+  </div>
+</div>
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Fecha</th>
+          <th>Tipo</th>
+          <th>Categoría</th>
+          <th>Descripción</th>
+          <th class="text-end">Monto</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in recent_transactions %}
+        <tr>
+          <td class="text-muted small">{{ tx.date }}</td>
+          <td>
+            {% if tx.type == "income" %}
+              <span class="badge bg-success">Ingreso</span>
+            {% else %}
+              <span class="badge bg-danger">Gasto</span>
+            {% endif %}
+          </td>
+          <td>{{ tx.category }}</td>
+          <td class="text-muted small">{{ tx.description }}</td>
+          <td class="text-end fw-semibold {% if tx.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+            {% if tx.type == "expense" %}-{% endif %}{{ tx.amount|to_currency:request.user }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,310 @@
+/* ============================================================
+   RESET GENERAL
+   ============================================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+/* ============================================================
+   LIGHT MODE (DEFAULT)
+   ============================================================ */
+
+html[data-bs-theme="light"] body {
+    background-color: #f5f7fa;
+    color: #1a1a1a;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html[data-bs-theme="light"] h1,
+html[data-bs-theme="light"] h2,
+html[data-bs-theme="light"] h5,
+html[data-bs-theme="light"] h6 {
+    color: #1a1a1a;
+}
+
+html[data-bs-theme="light"] .card {
+    background-color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+html[data-bs-theme="light"] .card-body h6 {
+    font-size: 0.95rem;
+    color: #555;
+}
+
+html[data-bs-theme="light"] .card-body p {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #111;
+}
+
+html[data-bs-theme="light"] .table {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+html[data-bs-theme="light"] .table thead {
+    background: #1f2937;
+    color: white;
+}
+
+html[data-bs-theme="light"] .table-hover tbody tr:hover {
+    background-color: #f3f4f6;
+}
+
+/* ============================================================
+   DARK MODE — OLED
+   ============================================================ */
+
+html[data-bs-theme="dark"] body {
+    background-color: #000 !important;
+    color: #e5e7eb !important;
+}
+
+html[data-bs-theme="dark"] h1,
+html[data-bs-theme="dark"] h2,
+html[data-bs-theme="dark"] h5,
+html[data-bs-theme="dark"] h6 {
+    color: #fafafa !important;
+}
+
+html[data-bs-theme="dark"] .card {
+    background-color: #0d0d0d !important;
+    border: 1px solid #222 !important;
+}
+
+html[data-bs-theme="dark"] .card-body h6,
+html[data-bs-theme="dark"] .card-body p,
+html[data-bs-theme="dark"] .card-body span {
+    color: #f8fafc !important;
+}
+
+html[data-bs-theme="dark"] .table,
+html[data-bs-theme="dark"] .table thead,
+html[data-bs-theme="dark"] .table tbody,
+html[data-bs-theme="dark"] .table tr,
+html[data-bs-theme="dark"] .table td,
+html[data-bs-theme="dark"] .table th {
+    background-color: #020617 !important;
+    color: #e5e7eb !important;
+    border-color: #1f2933 !important;
+}
+
+html[data-bs-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > * {
+    background-color: #030712 !important;
+}
+
+html[data-bs-theme="dark"] .table-hover tbody tr:hover > * {
+    background-color: #111827 !important;
+}
+
+html[data-bs-theme="dark"] .text-muted {
+    color: #9ca3af !important;
+}
+
+/* ============================================================
+   SIDEBAR (LIGHT + DARK)
+   ============================================================ */
+
+.sidebar {
+    min-height: 100vh;
+    padding-top: 1rem;
+}
+
+html[data-bs-theme="light"] .sidebar {
+    background-color: #0f172a;
+    border-right: 1px solid #1e293b;
+}
+
+html[data-bs-theme="dark"] .sidebar {
+    background-color: #000 !important;
+    border-right: 1px solid #222 !important;
+}
+
+.sidebar .list-group-item {
+    background-color: transparent !important;
+    border: none !important;
+    padding: 12px 18px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    transition: all 0.25s ease;
+}
+
+html[data-bs-theme="light"] .sidebar .list-group-item {
+    color: #cbd5e1 !important;
+}
+
+html[data-bs-theme="dark"] .sidebar .list-group-item {
+    color: #d1d5db !important;
+}
+
+.sidebar .list-group-item:hover {
+    padding-left: 24px;
+}
+
+html[data-bs-theme="light"] .sidebar .list-group-item:hover {
+    background-color: #1e293b !important;
+    color: white !important;
+}
+
+html[data-bs-theme="dark"] .sidebar .list-group-item:hover {
+    background-color: #111 !important;
+    color: white !important;
+}
+
+.sidebar .list-group-item.active {
+    background-color: #3b82f6 !important;
+    color: white !important;
+    font-weight: 600;
+}
+
+/* ============================================================
+   THEME — PURPLE
+   ============================================================ */
+
+html[data-bs-theme="purple"] body {
+    background-color: #f6f0ff !important;
+}
+
+html[data-bs-theme="purple"] .card {
+    background-color: #ffffff;
+    border-left: 4px solid #7c3aed;
+}
+
+html[data-bs-theme="purple"] .sidebar {
+    background-color: #4c1d95 !important;
+    border-right: 1px solid #5b21b6 !important;
+}
+
+html[data-bs-theme="purple"] .sidebar .list-group-item {
+    color: #e9d5ff !important;
+}
+
+html[data-bs-theme="purple"] .sidebar .list-group-item:hover {
+    background-color: #5b21b6 !important;
+    color: white !important;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 480px) {
+    .action-buttons {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .action-buttons .btn {
+        width: 100%;
+    }
+}
+
+/* ============================================================
+   SIDEBAR COMPACT
+   ============================================================ */
+
+.sidebar-compact {
+    width: 80px !important;
+    overflow-x: hidden;
+}
+
+.sidebar-compact .list-group-item {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    justify-content: center;
+}
+
+.sidebar-compact .list-group-item span {
+    display: none;
+}
+
+.sidebar-compact .list-group-item i {
+    margin-right: 0 !important;
+    font-size: 1.4rem;
+}
+
+/* ============================================================
+   ANIMACIÓN DE ALERTAS - CIERRE SIN JS + DESVANECIMIENTO
+   ============================================================ */
+
+/* Hidden checkbox used to manually close an alert */
+.alert-toggle {
+    display: none;
+}
+
+/* Alert base: allow positioning of the close label */
+.alert {
+    position: relative;
+    padding-right: 2.5rem; /* espacio para el botón de cierre */
+}
+
+/* Close label styled like a button */
+.alert-close {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.5rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    color: inherit;
+    padding: 0;
+    border-radius: 0.25rem;
+    z-index: 10;
+}
+.alert-close:hover {
+    background: rgba(0,0,0,0.06);
+}
+.alert-close:active {
+    transform: scale(0.98);
+}
+
+/* Auto-dismiss: wait 3s, then animate hide in 0.5s */
+.alert-auto-dismiss {
+    animation: fadeOutAndCollapse 0.5s ease-in-out 3s forwards !important;
+}
+
+@keyframes fadeOutAndCollapse {
+    0% {
+        opacity: 1;
+        max-height: 200px;
+        margin: 0.5rem 0;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+    90% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        max-height: 0;
+        margin: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        overflow: hidden;
+    }
+}
+
+/* When the associated checkbox is checked, hide immediately and cancel animation */
+.alert-toggle:checked + .alert {
+    display: block; /* keep block but collapsed via styles below */
+    opacity: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    overflow: hidden !important;
+    animation: none !important;
+}

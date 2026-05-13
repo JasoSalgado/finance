@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+{% block title %}Aportar a meta{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Aportar a: {{ goal.title }}</h2>
+
+<div class="alert alert-info alert-auto-dismiss">
+  Objetivo: ${{ goal.target_amount|currency_format }}<br>
+  Ahorrado: ${{ goal.current_amount|currency_format }}<br>
+  Restante: ${{ remaining|currency_format }}
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+        <div class="text-danger small">{{ field.errors|striptags }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <button class="btn btn-primary">Agregar aportación</button>
+      <a href="{% url 'goals:list' %}" class="btn btn-secondary ms-2">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

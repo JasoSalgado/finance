@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Presupuestos{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1>Presupuestos — {{ month_name }} {{ year }}</h1>
+  <a href="{% url 'budgets:create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Nuevo presupuesto
+  </a>
+</div>
+
+<!-- Navegación mes -->
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="?month={{ prev_month }}&year={{ prev_year }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-chevron-left"></i>
+  </a>
+  <span class="fw-semibold">{{ month_name }} {{ year }}</span>
+  <a href="?month={{ next_month }}&year={{ next_year }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-chevron-right"></i>
+  </a>
+</div>
+
+{% if budgets_data %}
+  <div class="row g-3">
+    {% for item in budgets_data %}
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 class="mb-0 fw-bold">{{ item.budget.category }}</h6>
+              <small class="text-muted">
+                Gastado ${{ item.spent }} de ${{ item.budget.amount }}
+              </small>
+            </div>
+            <div class="d-flex gap-1">
+              <a href="{% url 'budgets:edit' item.budget.pk %}" class="btn btn-warning btn-sm">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'budgets:delete' item.budget.pk %}" class="btn btn-danger btn-sm">
+                <i class="bi bi-trash"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Barra de progreso -->
+          <div class="progress" style="height: 10px;">
+            <div class="progress-bar
+              {% if item.status == 'danger' %}bg-danger
+              {% elif item.status == 'warning' %}bg-warning
+              {% else %}bg-success{% endif %}"
+              style="width: {{ item.pct }}%">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-1">
+            <small class="
+              {% if item.status == 'danger' %}text-danger fw-bold
+              {% elif item.status == 'warning' %}text-warning fw-bold
+              {% else %}text-success{% endif %}">
+              {{ item.pct_real }}% usado
+            </small>
+            <small class="text-muted">
+              {% if item.remaining >= 0 %}
+                Quedan ${{ item.remaining }}
+              {% else %}
+                <span class="text-danger">${{ item.remaining|slice:"1:" }} sobre el límite</span>
+              {% endif %}
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <div class="card text-center py-5">
+    <div class="card-body">
+      <div class="fs-1 mb-3">💰</div>
+      <h5>Sin presupuestos para este mes</h5>
+      <p class="text-muted">Define límites de gasto por categoría para mantener el control de tus finanzas.</p>
+      <a href="{% url 'budgets:create' %}" class="btn btn-primary">Crear primer presupuesto</a>
+    </div>
+  </div>
+{% endif %}
+
+{% endblock %}

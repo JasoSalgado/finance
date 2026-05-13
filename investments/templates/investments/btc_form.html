@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% load decimal_format %}
+{% block title %}Nueva transacción BTC{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Nueva transacción BTC</h2>
+
+{% if current_btc_price %}
+<div class="alert alert-info alert-auto-dismiss mb-4">
+  <strong>Precio actual de BTC:</strong> ${{ current_btc_price|currency_format:2 }} USD
+</div>
+{% endif %}
+
+<div class="card shadow-sm">
+  <div class="card-body">
+
+    {% if error %}
+      <div class="alert alert-danger alert-auto-dismiss">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <!-- MODO DE ENTRADA -->
+      <div class="mb-4 p-3" style="background: #f8f9fa; border-radius: 8px;">
+        <h5 class="mb-3">Modo de entrada</h5>
+        <div class="form-check">
+          <input type="radio" id="mode_usd" name="input_mode" value="usd_auto" class="form-check-input" checked>
+          <label class="form-check-label" for="mode_usd">
+            <strong>USD Automático</strong>
+            <br>
+            <small class="text-muted">Ingresa el monto en USD y se calculará automáticamente el BTC necesario</small>
+          </label>
+        </div>
+        <div class="form-check mt-3">
+          <input type="radio" id="mode_btc" name="input_mode" value="btc_auto" class="form-check-input">
+          <label class="form-check-label" for="mode_btc">
+            <strong>BTC Automático</strong>
+            <br>
+            <small class="text-muted">Ingresa la cantidad en BTC y se calculará automáticamente el USD necesario</small>
+          </label>
+        </div>
+        <div class="form-check mt-3">
+          <input type="radio" id="mode_manual" name="input_mode" value="manual" class="form-check-input">
+          <label class="form-check-label" for="mode_manual">
+            <strong>Manual</strong>
+            <br>
+            <small class="text-muted">Completa todos los campos manualmente (USD, BTC, precio y comisión)</small>
+          </label>
+        </div>
+      </div>
+
+      <hr>
+
+      <!-- CAMPOS DEL FORMULARIO -->
+      {% for field in form %}
+        {% if field.name != 'input_mode' %}
+        <div class="mb-3">
+          <label class="form-label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <div class="text-danger small">{{ field.errors|striptags }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+
+      <button class="btn btn-success">Guardar Transacción</button>
+      <a href="{% url 'investments:list' %}" class="btn btn-secondary">Cancelar</a>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

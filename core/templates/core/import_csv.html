@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}Importar CSV{% endblock %}
+{% block content %}
+
+<style>
+  .ic-wrap { max-width: 820px; margin: 0 auto; }
+  .ic-tabs { display:flex; gap:4px; background:#f8fafc; border-radius:12px; padding:4px; border:1px solid #f1f5f9; margin-bottom:1.5rem; }
+  .ic-tab  { flex:1; padding:.55rem; border-radius:9px; border:none; background:transparent; font-size:.85rem; font-weight:600; color:#64748b; cursor:pointer; transition:all .18s; font-family:inherit; }
+  .ic-tab.active { background:#fff; color:#1e293b; box-shadow:0 1px 6px rgba(0,0,0,.08); }
+  .ic-panel { display:none; }
+  .ic-panel.active { display:block; animation:fadeIn .2s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+  .ic-card { background:#fff; border-radius:16px; padding:1.75rem; border:1px solid #f1f5f9; box-shadow:0 2px 10px rgba(0,0,0,.04); margin-bottom:1rem; }
+  .ic-card-title { font-size:.75rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.07em; margin-bottom:1.25rem; }
+
+  .format-badge { display:inline-flex; align-items:center; gap:.4rem; padding:.25rem .75rem; border-radius:20px; font-size:.75rem; font-weight:600; }
+  .format-badge.income  { background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; }
+  .format-badge.expense { background:#fff1f2; color:#be123c; border:1px solid #fecdd3; }
+  .format-badge.btc     { background:#fffbeb; color:#b45309; border:1px solid #fde68a; }
+
+  .csv-preview { background:#1e293b; color:#e2e8f0; border-radius:10px; padding:1rem 1.25rem; font-size:.8rem; font-family:'JetBrains Mono',monospace,monospace; line-height:1.7; overflow-x:auto; margin-bottom:1rem; }
+  .csv-preview .hdr  { color:#7dd3fc; }
+  .csv-preview .inc  { color:#86efac; }
+  .csv-preview .exp  { color:#fca5a5; }
+  .csv-preview .buy  { color:#fcd34d; }
+  .csv-preview .sell { color:#f9a8d4; }
+  .csv-preview .cmt  { color:#64748b; }
+
+  .col-table { width:100%; font-size:.82rem; border-collapse:collapse; }
+  .col-table th { font-size:.7rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; padding:.5rem .75rem; border-bottom:2px solid #f1f5f9; text-align:left; }
+  .col-table td { padding:.6rem .75rem; border-bottom:1px solid #f8fafc; vertical-align:middle; }
+  .col-table code { background:#f1f5f9; border-radius:4px; padding:.1rem .35rem; font-size:.78rem; }
+  .req-yes { color:#16a34a; font-weight:700; }
+  .req-no  { color:#94a3b8; }
+
+  .upload-zone { border:2px dashed #e2e8f0; border-radius:12px; padding:2rem; text-align:center; cursor:pointer; transition:all .2s; background:#fafbff; }
+  .upload-zone:hover, .upload-zone.drag { border-color:#6366f1; background:#f5f3ff; }
+  .upload-zone .uz-icon { font-size:2.25rem; margin-bottom:.5rem; }
+  .upload-zone .uz-text { font-size:.88rem; color:#64748b; }
+  .upload-zone .uz-file { font-size:.78rem; color:#6366f1; font-weight:600; margin-top:.4rem; display:none; }
+
+  .btn-primary-ic { padding:.72rem 1.75rem; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:none; border-radius:10px; font-size:.9rem; font-weight:600; cursor:pointer; font-family:inherit; box-shadow:0 3px 12px rgba(99,102,241,.3); transition:opacity .15s,transform .1s; }
+  .btn-primary-ic:hover { opacity:.9; transform:translateY(-1px); }
+  .btn-dl { padding:.45rem 1rem; border:1.5px solid #e2e8f0; border-radius:8px; background:#fff; color:#374151; font-size:.78rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all .15s; }
+  .btn-dl:hover { border-color:#6366f1; color:#6366f1; }
+
+  .result-card { border-radius:14px; padding:1.25rem 1.5rem; margin-bottom:1.25rem; }
+  .result-card.ok  { background:#f0fdf4; border:1px solid #bbf7d0; }
+  .result-card.err { background:#fff1f2; border:1px solid #fecdd3; }
+
+  .demo-steps { counter-reset:step; }
+  .demo-step { display:flex; align-items:flex-start; gap:.9rem; padding:.75rem 0; border-bottom:1px solid #f8fafc; counter-increment:step; }
+  .demo-step:last-child { border-bottom:none; }
+  .demo-step::before { content:counter(step); background:#6366f1; color:#fff; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; flex-shrink:0; margin-top:.1rem; }
+  .demo-step .ds-body { font-size:.85rem; color:#374151; line-height:1.5; }
+  .demo-step code { background:#f1f5f9; border-radius:4px; padding:.1rem .4rem; font-size:.8rem; }
+</style>
+
+<div class="ic-wrap">
+
+  <div class="mb-4">
+    <h1 class="mb-1" style="font-size:1.6rem;font-weight:700;color:#1e293b;">Importar CSV</h1>
+    <p class="text-muted" style="font-size:.88rem;">Importa ingresos, gastos o transacciones Bitcoin desde un archivo .csv</p>
+  </div>
+
+  <!-- Resultado -->
+  {% if result %}
+  <div class="result-card {% if result.created > 0 %}ok{% else %}err{% endif %}">
+    <div class="d-flex gap-4 align-items-center mb-2">
+      <div class="text-center"><div style="font-size:1.8rem;font-weight:700;color:#16a34a;">{{ result.created }}</div><div style="font-size:.72rem;font-weight:600;color:#94a3b8;text-transform:uppercase;">Importadas</div></div>
+      <div class="text-center"><div style="font-size:1.8rem;font-weight:700;color:#b45309;">{{ result.skipped }}</div><div style="font-size:.72rem;font-weight:600;color:#94a3b8;text-transform:uppercase;">Omitidas</div></div>
+      <div class="text-center"><div style="font-size:1.8rem;font-weight:700;color:#be123c;">{{ result.errors|length }}</div><div style="font-size:.72rem;font-weight:600;color:#94a3b8;text-transform:uppercase;">Errores</div></div>
+    </div>
+    {% if result.errors %}
+    <ul class="mb-0 mt-2" style="font-size:.8rem;color:#be123c;padding-left:1.25rem;">
+      {% for e in result.errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="mb-0" style="font-size:.84rem;color:#16a34a;font-weight:600;">✓ Todas las filas se importaron correctamente.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Tabs -->
+  <div class="ic-tabs">
+    <button class="ic-tab active" id="tab-income"  onclick="switchTab('income',this)">💰 Ingresos / Gastos</button>
+    <button class="ic-tab"        id="tab-btc"     onclick="switchTab('btc',this)">₿ Bitcoin (BTC)</button>
+    <button class="ic-tab"        id="tab-demo"    onclick="switchTab('demo',this)">🧪 Datos de prueba</button>
+  </div>
+
+  <!-- PANEL: Ingresos / Gastos -->
+  <div id="panel-income" class="ic-panel active">
+    <div class="ic-card">
+      <div class="ic-card-title">Formato del archivo</div>
+      <p style="font-size:.84rem;color:#64748b;margin-bottom:.75rem;">
+        El archivo debe tener exactamente estas columnas en el encabezado. El importer las detecta por nombre, no por posición.
+      </p>
+      <div class="csv-preview">
+<span class="hdr">tipo,monto,categoria,descripcion,fecha</span>
+<span class="inc">income,3500.00,Salario,Sueldo enero,2025-01-01</span>
+<span class="exp">expense,1200.00,Renta,Renta enero,2025-01-05</span>
+<span class="exp">expense,320.50,Comida,Super semanal,2025-01-10</span>
+<span class="inc">income,800.00,Freelance,Proyecto web,2025-01-15</span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap mb-3">
+        <span class="format-badge income">income = Ingreso</span>
+        <span class="format-badge expense">expense = Gasto</span>
+        <span class="format-badge income">ingreso ✓</span>
+        <span class="format-badge expense">gasto ✓</span>
+      </div>
+      <button class="btn-dl" onclick="downloadTemplate('income')">⬇ Descargar plantilla</button>
+    </div>
+
+    <div class="ic-card">
+      <div class="ic-card-title">Referencia de columnas</div>
+      <table class="col-table">
+        <thead><tr><th>Columna</th><th>Valores aceptados</th><th>Ejemplo</th><th>Requerido</th></tr></thead>
+        <tbody>
+          <tr><td><code>tipo</code></td><td>income, expense, ingreso, gasto, egreso</td><td>income</td><td class="req-yes">✓</td></tr>
+          <tr><td><code>monto</code></td><td>Número positivo (punto o coma decimal)</td><td>1500.00</td><td class="req-yes">✓</td></tr>
+          <tr><td><code>categoria</code></td><td>Texto libre</td><td>Salario</td><td class="req-yes">✓</td></tr>
+          <tr><td><code>descripcion</code></td><td>Texto libre</td><td>Pago enero</td><td class="req-no">—</td></tr>
+          <tr><td><code>fecha</code></td><td>YYYY-MM-DD o DD/MM/YYYY</td><td>2025-01-15</td><td class="req-yes">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ic-card">
+      <div class="ic-card-title">Subir archivo</div>
+      <form method="post" enctype="multipart/form-data" id="form-income">
+        {% csrf_token %}
+        <input type="hidden" name="import_type" value="income">
+        <div class="upload-zone" id="uz-income" onclick="document.getElementById('file-income').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondrop="handleDrop(event,'income')">
+          <div class="uz-icon">📄</div>
+          <div class="uz-text">Arrastra tu CSV aquí o haz clic para seleccionar</div>
+          <div class="uz-file" id="fn-income"></div>
+        </div>
+        <input type="file" id="file-income" name="csv_file" accept=".csv" style="display:none" onchange="fileSelected(this,'income')">
+        <div class="mt-3 d-flex gap-2 align-items-center">
+          <button type="submit" class="btn-primary-ic">⬆ Importar ingresos / gastos</button>
+          <span style="font-size:.75rem;color:#94a3b8;">Máx. 5 MB · Solo .csv</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL: BTC -->
+  <div id="panel-btc" class="ic-panel">
+    <div class="ic-card" style="border-color:#fde68a;background:#fffdf5;">
+      <div class="ic-card-title">⚠ Archivo BTC — columnas distintas</div>
+      <p style="font-size:.84rem;color:#64748b;margin-bottom:.75rem;">
+        El archivo BTC <strong>se detecta automáticamente</strong> por la presencia de la columna <code>btc_monto</code>.
+        No importa qué pongas en <code>tipo</code> si esa columna no existe — el sistema siempre enruta a BTC.
+      </p>
+      <div class="csv-preview">
+<span class="hdr">tipo,btc_monto,precio_usd,usd_monto,comision,fecha</span>
+<span class="cmt"># usd_monto es opcional: se calcula como btc_monto × precio_usd</span>
+<span class="buy">buy,0.05000000,28000,,10.00,2025-01-10</span>
+<span class="buy">buy,0.03000000,35000,,9.00,2025-03-15</span>
+<span class="sell">sell,0.02000000,42000,,8.00,2025-06-01</span>
+<span class="buy">buy,0.04000000,38500,,11.00,2025-08-20</span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap mb-3">
+        <span class="format-badge btc">buy = Compra BTC</span>
+        <span class="format-badge btc">sell = Venta BTC</span>
+        <span class="format-badge btc">compra ✓</span>
+        <span class="format-badge btc">venta ✓</span>
+      </div>
+      <button class="btn-dl" onclick="downloadTemplate('btc')">⬇ Descargar plantilla BTC</button>
+    </div>
+
+    <div class="ic-card">
+      <div class="ic-card-title">Referencia de columnas BTC</div>
+      <table class="col-table">
+        <thead><tr><th>Columna</th><th>Descripción</th><th>Ejemplo</th><th>Requerido</th></tr></thead>
+        <tbody>
+          <tr><td><code>tipo</code></td><td>buy/compra o sell/venta</td><td>buy</td><td class="req-yes">✓</td></tr>
+          <tr><td><code>btc_monto</code></td><td>Cantidad de BTC con hasta 8 decimales</td><td>0.05000000</td><td class="req-yes">✓ <span style="color:#b45309;font-size:.72rem;">(define que es BTC)</span></td></tr>
+          <tr><td><code>precio_usd</code></td><td>Precio de BTC en esa fecha (USD)</td><td>28000</td><td class="req-yes">✓</td></tr>
+          <tr><td><code>usd_monto</code></td><td>Total USD — se calcula si está vacío</td><td>1400.00</td><td class="req-no">—</td></tr>
+          <tr><td><code>comision</code></td><td>Comisión pagada en USD</td><td>10.00</td><td class="req-no">— (default 0)</td></tr>
+          <tr><td><code>fecha</code></td><td>YYYY-MM-DD o DD/MM/YYYY</td><td>2025-01-10</td><td class="req-yes">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ic-card">
+      <div class="ic-card-title">Subir archivo BTC</div>
+      <form method="post" enctype="multipart/form-data" id="form-btc">
+        {% csrf_token %}
+        <input type="hidden" name="import_type" value="btc">
+        <div class="upload-zone" id="uz-btc" onclick="document.getElementById('file-btc').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondrop="handleDrop(event,'btc')">
+          <div class="uz-icon">₿</div>
+          <div class="uz-text">Arrastra tu CSV de BTC aquí o haz clic</div>
+          <div class="uz-file" id="fn-btc"></div>
+        </div>
+        <input type="file" id="file-btc" name="csv_file" accept=".csv" style="display:none" onchange="fileSelected(this,'btc')">
+        <div class="mt-3 d-flex gap-2 align-items-center">
+          <button type="submit" class="btn-primary-ic">⬆ Importar transacciones BTC</button>
+          <span style="font-size:.75rem;color:#94a3b8;">Máx. 5 MB · Solo .csv</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL: Datos de prueba -->
+  <div id="panel-demo" class="ic-panel">
+    <div class="ic-card">
+      <div class="ic-card-title">¿Cómo cargo datos para todas las vistas?</div>
+      <p style="font-size:.88rem;color:#374151;margin-bottom:1.25rem;line-height:1.65;">
+        La app incluye un comando de gestión que carga datos de ejemplo en tu cuenta:
+        ingresos, gastos, metas, transacciones BTC, presupuestos y recurrentes.
+        Funciona para explorar todas las vistas sin tener que introducir datos manualmente.
+      </p>
+
+      <div class="demo-steps">
+        <div class="demo-step">
+          <div class="ds-body">
+            <strong>Abre una terminal</strong> en la raíz del proyecto (donde está <code>manage.py</code>).
+          </div>
+        </div>
+        <div class="demo-step">
+          <div class="ds-body">
+            Activa tu entorno virtual si no está activo:<br>
+            <code>source .venv/bin/activate</code> &nbsp;·&nbsp; macOS/Linux<br>
+            <code>.venv\Scripts\activate</code> &nbsp;·&nbsp; Windows
+          </div>
+        </div>
+        <div class="demo-step">
+          <div class="ds-body">
+            <strong>Para tu usuario</strong> (reemplaza <code>tu_usuario</code>):<br>
+            <code>python manage.py load_demo_data --username tu_usuario --clear</code>
+          </div>
+        </div>
+        <div class="demo-step">
+          <div class="ds-body">
+            <strong>Para la cuenta demo</strong> predefinida (accede con <code>demo</code> / <code>demo1234</code>):<br>
+            <code>python manage.py load_demo_data --username demo --clear</code>
+          </div>
+        </div>
+        <div class="demo-step">
+          <div class="ds-body">
+            <strong>Recarga la página</strong> y navega a Dashboard, BTC, Presupuestos y Recurrentes.
+            Todos tendrán datos listos.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ic-card" style="background:#f8faff;border-color:#e0e7ff;">
+      <div class="ic-card-title">¿Qué carga el comando?</div>
+      <div class="row g-3" style="font-size:.84rem;">
+        <div class="col-6 col-md-4"><span style="color:#6366f1;font-weight:700;">💰 13</span> ingresos (salario, freelance, inversiones)</div>
+        <div class="col-6 col-md-4"><span style="color:#6366f1;font-weight:700;">💸 25</span> gastos (renta, comida, servicios…)</div>
+        <div class="col-6 col-md-4"><span style="color:#6366f1;font-weight:700;">🎯 5</span> metas de ahorro</div>
+        <div class="col-6 col-md-4"><span style="color:#6366f1;font-weight:700;">₿ 8</span> transacciones BTC (18 meses de historial)</div>
+        <div class="col-6 col-md-4"><span style="color:#6366f1;font-weight:700;">📊 10</span> presupuestos del mes actual</div>
+        <div class="col-6 col-md-4"><span style="color:#6366f1;font-weight:700;">🔁 9</span> transacciones recurrentes</div>
+      </div>
+      <div class="alert alert-info mt-3 mb-0 py-2" style="font-size:.8rem;">
+        <strong>Nota:</strong> <code>--clear</code> borra los datos existentes antes de cargar. Omítelo si quieres añadir datos sin borrar.
+      </div>
+    </div>
+
+    <div class="ic-card">
+      <div class="ic-card-title">Alternativa: importar CSV de muestra</div>
+      <p style="font-size:.84rem;color:#64748b;margin-bottom:.75rem;">
+        También puedes descargar y subir las plantillas de ejemplo directamente desde los tabs anteriores.
+      </p>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn-dl" onclick="downloadTemplate('income'); switchTab('income', document.getElementById('tab-income'))">⬇ Plantilla ingresos/gastos →</button>
+        <button class="btn-dl" onclick="downloadTemplate('btc'); switchTab('btc', document.getElementById('tab-btc'))">⬇ Plantilla BTC →</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TEMPLATES = {
+  income: {
+    name: 'plantilla_ingresos_gastos.csv',
+    rows: [
+      'tipo,monto,categoria,descripcion,fecha',
+      'income,3500.00,Salario,Sueldo enero,2025-01-01',
+      'expense,1200.00,Renta,Renta enero,2025-01-05',
+      'expense,320.50,Comida,Super semanal,2025-01-10',
+      'income,800.00,Freelance,Proyecto web,2025-01-15',
+      'expense,180.00,Transporte,Gasolina,2025-01-20',
+      'expense,65.00,Gimnasio,Membresía mensual,2025-01-01',
+      'income,3500.00,Salario,Sueldo febrero,2025-02-01',
+      'expense,1200.00,Renta,Renta febrero,2025-02-05'
+    ]
+  },
+  btc: {
+    name: 'plantilla_btc.csv',
+    rows: [
+      'tipo,btc_monto,precio_usd,usd_monto,comision,fecha',
+      'buy,0.05000000,28000,,10.00,2025-01-10',
+      'buy,0.03000000,35000,,9.00,2025-03-15',
+      'sell,0.02000000,42000,,8.00,2025-06-01',
+      'buy,0.04000000,38500,,11.00,2025-08-20',
+      'sell,0.01500000,52000,,6.00,2025-10-05'
+    ]
+  }
+};
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.ic-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.ic-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function downloadTemplate(type) {
+  const t = TEMPLATES[type];
+  const content = t.rows.join('\r\n') + '\r\n';
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = t.name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+function fileSelected(input, panel) {
+  const fn = document.getElementById('fn-' + panel);
+  if (input.files.length) {
+    fn.textContent = '📎 ' + input.files[0].name;
+    fn.style.display = 'block';
+    document.getElementById('uz-' + panel).classList.add('drag');
+  }
+}
+
+function handleDrop(e, panel) {
+  e.preventDefault();
+  document.getElementById('uz-' + panel).classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const input = document.getElementById('file-' + panel);
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  fileSelected(input, panel);
+}
+
+// Mantener tab activo según lo que devolvió el view
+document.addEventListener('DOMContentLoaded', function() {
+  const activeTab = '{{ active_tab|default:"income" }}';
+  if (activeTab !== 'income') {
+    const btn = document.getElementById('tab-' + activeTab);
+    if (btn) switchTab(activeTab, btn);
+  }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+{% block title %}Mi Perfil — Finance App{% endblock %}
+{% block content %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  .pf-root { font-family: 'Sora', sans-serif; max-width: 860px; margin: 0 auto; padding-bottom: 3rem; }
+
+  .pf-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #1e3a5f 100%);
+    border-radius: 20px; padding: 2rem 2.5rem; margin-bottom: 1.75rem;
+    color: #fff; display: flex; align-items: center; gap: 1.5rem;
+    position: relative; overflow: hidden;
+  }
+  .pf-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 80% 50%, rgba(99,102,241,.25) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .pf-avatar {
+    width: 68px; height: 68px; border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(99,102,241,.4);
+  }
+  .pf-hero-info h1 { font-size: 1.4rem; font-weight: 700; margin: 0 0 .2rem; letter-spacing: -.03em; }
+  .pf-hero-info p  { font-size: .82rem; opacity: .6; margin: 0; font-family: 'JetBrains Mono', monospace; }
+  .pf-hero-badges { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }
+  .pf-badge {
+    padding: .2rem .75rem; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08);
+  }
+  .pf-badge.green  { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.35); color: #4ade80; }
+  .pf-badge.yellow { background: rgba(234,179,8,.15); border-color: rgba(234,179,8,.35); color: #fbbf24; }
+
+  .pf-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.75rem;
+  }
+  @media(max-width:600px) { .pf-stats { grid-template-columns: repeat(2,1fr); } }
+  .pf-stat {
+    background: #fff; border-radius: 14px; padding: 1rem 1.25rem;
+    border: 1px solid #f1f5f9; box-shadow: 0 2px 8px rgba(0,0,0,.04); text-align: center;
+  }
+  .pf-stat .val { font-size: 1.5rem; font-weight: 700; color: #1e293b; line-height: 1.1; }
+  .pf-stat .lbl { font-size: .7rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: .06em; margin-top: .2rem; }
+
+  .pf-tabs {
+    display: flex; gap: 4px; margin-bottom: 1.25rem;
+    background: #f8fafc; border-radius: 12px; padding: 4px; border: 1px solid #f1f5f9;
+  }
+  .pf-tab {
+    flex: 1; padding: .55rem .5rem; border-radius: 9px; border: none;
+    background: transparent; font-size: .82rem; font-weight: 600; color: #64748b;
+    cursor: pointer; transition: all .18s; font-family: 'Sora', sans-serif;
+  }
+  .pf-tab.active { background: #fff; color: #1e293b; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+
+  .pf-panel { display: none; animation: fadeIn .2s ease; }
+  .pf-panel.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  .pf-card {
+    background: #fff; border-radius: 16px; padding: 1.75rem;
+    border: 1px solid #f1f5f9; box-shadow: 0 2px 10px rgba(0,0,0,.04); margin-bottom: 1rem;
+  }
+  .pf-card-title {
+    font-size: .78rem; font-weight: 700; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: .07em; margin-bottom: 1.25rem;
+  }
+
+  .info-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .75rem 0; border-bottom: 1px solid #f8fafc; gap: 1rem;
+  }
+  .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .info-row .key   { font-size: .82rem; color: #94a3b8; font-weight: 500; min-width: 130px; }
+  .info-row .value { font-size: .92rem; color: #1e293b; font-weight: 600; }
+  .lock-tag {
+    display: inline-flex; align-items: center; gap: .3rem; font-size: .7rem; font-weight: 600;
+    color: #6b7280; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 6px; padding: .15rem .5rem;
+  }
+
+  .sec-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 0; border-bottom: 1px solid #f8fafc; gap: 1rem;
+  }
+  .sec-item:last-child { border-bottom: none; }
+  .sec-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .sec-info { flex: 1; }
+  .sec-info strong { font-size: .88rem; color: #1e293b; display: block; }
+  .sec-info small  { font-size: .76rem; color: #94a3b8; }
+
+  .pw-form { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #f1f5f9; display: none; }
+  .pw-form.open { display: block; animation: fadeIn .2s ease; }
+  .pw-field { margin-bottom: .9rem; }
+  .pw-field label {
+    display: block; font-size: .74rem; font-weight: 600; color: #374151;
+    letter-spacing: .04em; text-transform: uppercase; margin-bottom: .35rem;
+  }
+  .pw-field input {
+    width: 100%; padding: .62rem .9rem; border: 1.5px solid #e5e7eb; border-radius: 9px;
+    font-size: .9rem; font-family: 'Sora', sans-serif; background: #fafafa; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .pw-field input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+  .pw-field input.err { border-color: #ef4444; background: #fff8f8; }
+  .pw-field-error { font-size: .76rem; color: #dc2626; margin-top: .3rem; display: flex; gap: .3rem; }
+  .pw-field-error::before { content: '⚠'; }
+
+  .btn-pw-save {
+    padding: .62rem 1.5rem; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff; border: none; border-radius: 9px; font-size: .85rem; font-weight: 600;
+    font-family: 'Sora', sans-serif; cursor: pointer; box-shadow: 0 3px 10px rgba(99,102,241,.3);
+    transition: opacity .15s, transform .1s;
+  }
+  .btn-pw-save:hover { opacity: .9; transform: translateY(-1px); }
+  .btn-pw-cancel {
+    padding: .62rem 1rem; background: transparent; color: #6b7280; border: 1.5px solid #e5e7eb;
+    border-radius: 9px; font-size: .85rem; font-family: 'Sora', sans-serif; cursor: pointer;
+    margin-left: .5rem; transition: all .15s;
+  }
+  .btn-pw-cancel:hover { border-color: #6366f1; color: #6366f1; }
+
+  .btn-sm-action {
+    padding: .38rem .9rem; border-radius: 8px; font-size: .78rem; font-weight: 600;
+    border: 1.5px solid #e5e7eb; background: #fff; color: #374151;
+    cursor: pointer; transition: all .15s; text-decoration: none; display: inline-block;
+    font-family: 'Sora', sans-serif; white-space: nowrap;
+  }
+  .btn-sm-action:hover { border-color: #6366f1; color: #6366f1; }
+  .btn-sm-action.danger:hover { border-color: #ef4444; color: #ef4444; }
+  .btn-sm-action.success { border-color: #22c55e; color: #16a34a; background: #f0fdf4; }
+  .btn-sm-action.success:hover { background: #dcfce7; }
+</style>
+
+<div class="pf-root">
+
+  {% if messages %}
+    {% for m in messages %}
+      <div class="alert alert-{{ m.tags }} py-2 mb-3 small">{{ m }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Hero -->
+  <div class="pf-hero">
+    <div class="pf-avatar">{{ request.user.username|first|upper }}</div>
+    <div class="pf-hero-info">
+      <h1>{{ request.user.username }}</h1>
+      <p>{{ request.user.email|default:"Sin correo registrado" }}</p>
+    </div>
+    <div class="pf-hero-badges">
+      {% if request.user.email_verified %}
+        <span class="pf-badge green">✓ Email verificado</span>
+      {% else %}
+        <span class="pf-badge yellow">⚠ Email sin verificar</span>
+      {% endif %}
+      {% if request.user.totp_enabled %}
+        <span class="pf-badge green">🔐 2FA activo</span>
+      {% endif %}
+      <span class="pf-badge">{{ request.user.currency }}</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="pf-stats">
+    <div class="pf-stat">
+      <div class="val">{{ stats.total_income }}</div>
+      <div class="lbl">Ingresos</div>
+    </div>
+    <div class="pf-stat">
+      <div class="val">{{ stats.total_expenses }}</div>
+      <div class="lbl">Gastos</div>
+    </div>
+    <div class="pf-stat">
+      <div class="val">{{ stats.total_goals }}</div>
+      <div class="lbl">Metas</div>
+    </div>
+    <div class="pf-stat">
+      <div class="val">{{ stats.total_transactions }}</div>
+      <div class="lbl">Movimientos</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="pf-tabs">
+    <button class="pf-tab active" onclick="switchTab('cuenta', this)">👤 Cuenta</button>
+    <button class="pf-tab" onclick="switchTab('seguridad', this)">🔒 Seguridad</button>
+    <button class="pf-tab" onclick="switchTab('preferencias', this)">⚙️ Preferencias</button>
+  </div>
+
+  <!-- PANEL: Cuenta -->
+  <div id="panel-cuenta" class="pf-panel active">
+    <div class="pf-card">
+      <div class="pf-card-title">Información de cuenta</div>
+
+      <div class="info-row">
+        <span class="key">Usuario</span>
+        <span class="value" style="font-family:'JetBrains Mono',monospace">{{ request.user.username }}</span>
+        <span class="lock-tag">🔒 no se puede cambiar</span>
+      </div>
+      <div class="info-row">
+        <span class="key">Correo electrónico</span>
+        <span class="value">{{ request.user.email|default:"—" }}</span>
+        {% if not request.user.email_verified and request.user.email %}
+          <a href="{% url 'users:resend_verification' %}" class="btn-sm-action">Reenviar verificación</a>
+        {% endif %}
+      </div>
+      <div class="info-row">
+        <span class="key">Miembro desde</span>
+        <span class="value">{{ request.user.date_joined|date:"d M Y" }}</span>
+      </div>
+      <div class="info-row">
+        <span class="key">Último acceso</span>
+        <span class="value">{{ request.user.last_login|date:"d M Y, H:i"|default:"—" }}</span>
+      </div>
+    </div>
+
+    <div class="pf-card" style="background:#fafbff;border-color:#e8ecff;">
+      <p class="mb-0" style="font-size:.83rem;color:#64748b;line-height:1.65;">
+        ℹ️ El <strong style="color:#374151">nombre de usuario es único e inmutable</strong>.
+        No puede modificarse una vez creada la cuenta. Solo puedes actualizar tu contraseña
+        desde la pestaña <strong style="color:#6366f1">Seguridad</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- PANEL: Seguridad -->
+  <div id="panel-seguridad" class="pf-panel">
+    <div class="pf-card">
+      <div class="pf-card-title">Contraseña</div>
+
+      <div class="sec-item">
+        <span class="sec-icon">🔑</span>
+        <div class="sec-info">
+          <strong>Contraseña de acceso</strong>
+          <small>Cámbiala regularmente para mayor seguridad.</small>
+        </div>
+        <button class="btn-sm-action" onclick="togglePwForm()">Cambiar contraseña</button>
+      </div>
+
+      <!-- Formulario inline de cambio de contraseña -->
+      <div id="pw-form-wrap" class="pw-form">
+        <form method="post" action="{% url 'users:change_password' %}" novalidate>
+          {% csrf_token %}
+
+          <div class="pw-field">
+            <label>Contraseña actual</label>
+            <input type="password" name="current_password"
+                   class="{% if pw_form and pw_form.current_password.errors %}err{% endif %}"
+                   autocomplete="current-password" required>
+            {% if pw_form and pw_form.current_password.errors %}
+              <div class="pw-field-error">{{ pw_form.current_password.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="pw-field">
+            <label>Nueva contraseña</label>
+            <input type="password" name="new_password1"
+                   class="{% if pw_form and pw_form.new_password1.errors %}err{% endif %}"
+                   placeholder="Mínimo 8 caracteres" autocomplete="new-password" required>
+            {% if pw_form and pw_form.new_password1.errors %}
+              <div class="pw-field-error">{{ pw_form.new_password1.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="pw-field">
+            <label>Confirmar nueva contraseña</label>
+            <input type="password" name="new_password2"
+                   class="{% if pw_form and pw_form.new_password2.errors %}err{% endif %}"
+                   placeholder="Repite la contraseña" autocomplete="new-password" required>
+            {% if pw_form and pw_form.new_password2.errors %}
+              <div class="pw-field-error">{{ pw_form.new_password2.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn-pw-save">Guardar →</button>
+          <button type="button" class="btn-pw-cancel" onclick="togglePwForm()">Cancelar</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="pf-card">
+      <div class="pf-card-title">Autenticación de dos factores (2FA)</div>
+
+      <div class="sec-item">
+        <span class="sec-icon">📱</span>
+        <div class="sec-info">
+          <strong>TOTP — Google Authenticator / Authy</strong>
+          <small>
+            {% if request.user.totp_enabled %}
+              Activo — tu cuenta está protegida con código temporal de 6 dígitos.
+            {% else %}
+              Inactivo — actívalo para una capa adicional de seguridad.
+            {% endif %}
+          </small>
+        </div>
+        {% if request.user.totp_enabled %}
+          <a href="{% url 'users:totp_disable' %}" class="btn-sm-action danger">Desactivar</a>
+        {% else %}
+          <a href="{% url 'users:totp_setup' %}" class="btn-sm-action success">Activar 2FA</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="pf-card">
+      <div class="pf-card-title">Historial de actividad</div>
+      <div class="sec-item" style="border:none;padding:.25rem 0 0;">
+        <span class="sec-icon">📋</span>
+        <div class="sec-info">
+          <strong>Registro de acciones</strong>
+          <small>Logins, exportaciones y cambios en tu cuenta.</small>
+        </div>
+        <a href="{% url 'users:audit_log' %}" class="btn-sm-action">Ver historial →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: Preferencias -->
+  <div id="panel-preferencias" class="pf-panel">
+    <div class="pf-card">
+      <div class="pf-card-title">Apariencia</div>
+      <div class="info-row">
+        <span class="key">Tema visual</span>
+        <span class="value">{{ request.user.theme|capfirst }}</span>
+        <a href="{% url 'users:toggle_theme' %}" class="btn-sm-action">
+          {% if request.user.theme == 'dark' %}☀️ Cambiar a Claro{% else %}🌙 Cambiar a Oscuro{% endif %}
+        </a>
+      </div>
+    </div>
+
+    <div class="pf-card">
+      <div class="pf-card-title">Moneda</div>
+      <div class="info-row">
+        <span class="key">Moneda activa</span>
+        <span class="value" style="font-family:'JetBrains Mono',monospace;font-size:1rem;">{{ request.user.currency }}</span>
+        <a href="{% url 'users:change_currency' %}" class="btn-sm-action">Cambiar moneda</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.pf-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.pf-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+function togglePwForm() {
+  document.getElementById('pw-form-wrap').classList.toggle('open');
+}
+// Si hay errores de contraseña, abrir la pestaña Seguridad automáticamente
+{% if pw_form and pw_form.errors %}
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.pf-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.pf-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.pf-tab')[1].classList.add('active');
+  document.getElementById('panel-seguridad').classList.add('active');
+  document.getElementById('pw-form-wrap').classList.add('open');
+});
+{% endif %}
+</script>
+
+{% endblock %}

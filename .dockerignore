@@ -1,0 +1,66 @@
+# ── Control de versiones ───────────────────────────────────
+.git
+.gitignore
+.gitattributes
+
+# ── Entorno virtual Python ─────────────────────────────────
+venv/
+.venv/
+env/
+.env/
+
+# ── Variables de entorno (nunca al contenedor como archivo) ─
+.env
+.env.local
+.env.*.local
+
+# ── Cache Python ───────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ── Logs ───────────────────────────────────────────────────
+logs/
+*.log
+
+# ── Backups ────────────────────────────────────────────────
+backups/
+*.sql
+*.dump
+
+# ── Archivos de prueba y desarrollo ────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+coverage.xml
+nosetests.xml
+
+# ── Editores e IDEs ────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Documentación extra (no necesaria en el contenedor) ────
+docs/
+*.md
+!README.md
+
+# ── Archivos estáticos ya recolectados ─────────────────────
+# staticfiles/ se genera en build time con collectstatic
+# no excluir — Dockerfile lo genera dentro del contenedor
+
+# ── Node (si hay algún asset pipeline) ─────────────────────
+node_modules/
+npm-debug.log
+
+# ── Archivos temporales y ZIPs ─────────────────────────────
+*.zip
+*.tar.gz
+*.tmp

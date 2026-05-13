@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+{% block title %}Dashboard de Metas{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Dashboard de Metas</h2>
+
+<div class="row g-3">
+  <div class="col-md-3">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6>Total ahorrado</h6>
+        <p class="fs-4">${{ total_saved|currency_format }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6>Total objetivo</h6>
+        <p class="fs-4">${{ total_target|currency_format }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6>Progreso global</h6>
+        <p class="fs-4">{{ global_progress|percentage_format }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6>Metas completadas</h6>
+        <p class="fs-4">{{ completed_goals }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h4 class="mt-4">Gráfica global</h4>
+
+<div class="p-3 rounded" style="background: #f3f4f6;">
+  {% if chart_data %}
+  <svg width="100%" height="220">
+    {% for bar in chart_data %}
+    <rect x="{{ bar.x }}" y="{{ bar.y }}" width="25" height="{{ bar.height }}" fill="#10b981" rx="4" />
+    <text x="{{ bar.x }}" y="{{ bar.y|add:-5 }}" font-size="10" fill="#374151">
+      {{ bar.title }}
+    </text>
+    {% endfor %}
+  </svg>
+  {% else %}
+  <p class="text-muted">No hay datos suficientes para generar gráfica.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

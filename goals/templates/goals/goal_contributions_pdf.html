@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Aportaciones a Meta</title>
+    <style>
+        * { margin: 0; padding: 0; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #1a1a2e; background: #ffffff; }
+
+        @page {
+            size: letter;
+            margin: 0.65in 0.7in 0.8in 0.7in;
+        }
+
+        .header-bar { background-color: #7c3aed; height: 6px; margin-bottom: 22px; }
+
+        .header-table { width: 100%; margin-bottom: 28px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px; }
+        .header-table td { vertical-align: middle; }
+        .brand { font-size: 10px; font-weight: bold; color: #7c3aed; letter-spacing: 1.5px; text-transform: uppercase; }
+        .report-title { font-size: 26px; font-weight: bold; color: #0f172a; line-height: 1.2; margin-top: 4px; }
+        .report-subtitle { font-size: 11px; color: #64748b; margin-top: 3px; }
+        .header-right { text-align: right; font-size: 10px; color: #64748b; line-height: 1.8; }
+
+        /* GOAL INFO BOX */
+        .goal-box { width: 100%; border: 1px solid #e2e8f0; margin-bottom: 24px; border-collapse: collapse; border-top: 4px solid #7c3aed; }
+        .goal-box td { padding: 12px 16px; font-size: 11px; border-right: 1px solid #e2e8f0; vertical-align: top; background-color: #faf5ff; }
+        .goal-box td:last-child { border-right: none; }
+        .gb-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 4px; }
+        .gb-value { font-size: 13px; font-weight: bold; color: #0f172a; }
+        .gb-value.purple { color: #7c3aed; }
+
+        /* PROGRESS BAR via table */
+        .progress-wrap { width: 100%; border-collapse: collapse; margin-bottom: 24px; border: 1px solid #e2e8f0; }
+        .progress-wrap td { padding: 14px 18px; vertical-align: middle; }
+        .progress-label { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 6px; }
+        .progress-outer { width: 100%; height: 12px; background-color: #e2e8f0; border: 1px solid #cbd5e1; }
+        .progress-inner { height: 12px; background-color: #7c3aed; }
+        .progress-pct { font-size: 18px; font-weight: bold; color: #7c3aed; text-align: right; white-space: nowrap; }
+
+        .section-header { background-color: #f1f5f9; padding: 9px 14px; border-left: 4px solid #7c3aed; margin-bottom: 0; }
+        .section-header h3 { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #334155; }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 11px; }
+        .data-table thead tr { background-color: #0f172a; }
+        .data-table thead th { padding: 10px 12px; text-align: left; font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #e2e8f0; }
+        .data-table thead th.right { text-align: right; }
+        .data-table tbody tr { background-color: #ffffff; }
+        .data-table tbody tr.row-alt { background-color: #f8fafc; }
+        .data-table tbody td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; color: #334155; vertical-align: middle; }
+        .data-table tbody td.right { text-align: right; }
+        .amount-purple { font-weight: bold; color: #7c3aed; }
+
+        .empty-box { padding: 20px; border: 1px dashed #e2e8f0; text-align: center; color: #94a3b8; font-size: 12px; margin-bottom: 28px; }
+
+        .footer-bar { background-color: #f1f5f9; border-top: 2px solid #7c3aed; padding: 10px 0; text-align: center; margin-top: 30px; }
+        .footer-bar p { font-size: 9px; color: #94a3b8; line-height: 1.7; }
+        .footer-bar strong { color: #7c3aed; }
+
+        /* Footer fijo en cada página */
+        .pdf-page-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            border-top: 1px solid #e2e8f0;
+            padding: 6px 0;
+            text-align: center;
+            font-size: 9px;
+            color: #aaaaaa;
+            font-family: Helvetica, Arial, sans-serif;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+{% load decimal_format %}
+
+<div class="header-bar"></div>
+
+<table class="header-table">
+    <tr>
+        <td width="65%">
+            <div class="brand">Finance App</div>
+            <div class="report-title">Aportaciones a Meta</div>
+            <div class="report-subtitle">Savings Goal Report &middot; Historial completo de aportaciones</div>
+        </td>
+        <td width="35%">
+            <div class="header-right">
+                <strong style="font-size:12px; color:#0f172a; display:block;">{{ goal.user.get_full_name|default:goal.user.username }}</strong>
+                {{ goal.user.email|default:"" }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- META INFO -->
+<table class="goal-box">
+    <tr>
+        <td width="40%">
+            <div class="gb-label">Nombre de la Meta</div>
+            <div class="gb-value">{{ goal.title }}</div>
+        </td>
+        <td width="20%">
+            <div class="gb-label">Meta Objetivo</div>
+            <div class="gb-value">${{ goal.target_amount|currency_format }}</div>
+        </td>
+        <td width="20%">
+            <div class="gb-label">Total Aportado</div>
+            <div class="gb-value purple">${{ total_contributions|currency_format }}</div>
+        </td>
+        <td width="20%">
+            <div class="gb-label">Estado</div>
+            <div class="gb-value" style="font-size:11px;">
+                {% if goal.is_completed %}
+                    <span style="color:#16a34a;">Completada</span>
+                {% else %}
+                    En progreso
+                {% endif %}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- BARRA DE PROGRESO -->
+{% with pct=goal.amount_contributed|default:0 %}
+<table class="progress-wrap">
+    <tr>
+        <td width="75%">
+            <div class="progress-label">Progreso hacia la meta</div>
+            <table style="width:100%; border-collapse:collapse;">
+                <tr>
+                    <td class="progress-outer" style="padding:0;">
+                        <div class="progress-inner" style="width:{% if goal.progress %}{{ goal.progress|floatformat:0 }}{% else %}0{% endif %}%;"></div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+        <td width="25%">
+            <div class="progress-pct">{% if goal.progress %}{{ goal.progress|floatformat:1 }}{% else %}0.0{% endif %}%</div>
+        </td>
+    </tr>
+</table>
+{% endwith %}
+
+<!-- HISTORIAL -->
+<div class="section-header"><h3>Historial de Aportaciones</h3></div>
+
+{% if contributions %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th style="width:30px;">#</th>
+            <th style="width:100px;">Fecha</th>
+            <th>Notas</th>
+            <th class="right" style="width:110px;">Monto</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for c in contributions %}
+        <tr{% if forloop.counter|divisibleby:2 %} class="row-alt"{% endif %}>
+            <td style="color:#94a3b8; font-size:10px;">{{ forloop.counter }}</td>
+            <td>{{ c.date|date:"d/m/Y" }}</td>
+            <td>{{ c.notes|default:"—"|truncatechars:70 }}</td>
+            <td class="right amount-purple">${{ c.amount|currency_format }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+            <td colspan="3" style="text-align:right; font-weight:bold; padding:11px 12px; background-color:#faf5ff; font-size:10px; color:#334155; text-transform:uppercase; letter-spacing:0.5px;">Total Aportado</td>
+            <td class="right" style="font-weight:bold; font-size:14px; background-color:#faf5ff; color:#7c3aed; padding:11px 12px;">${{ total_contributions|currency_format }}</td>
+        </tr>
+    </tbody>
+</table>
+{% else %}
+<div class="empty-box">No hay aportaciones registradas para esta meta.</div>
+{% endif %}
+
+<div class="footer-bar">
+    <p><strong>Finance App</strong> &middot; Reporte de aportaciones a meta de ahorro<br>
+    Documento generado automáticamente. Uso exclusivo del usuario.</p>
+</div>
+
+
+    <!-- FIXED PAGE FOOTER — xhtml2pdf renders this on every page -->
+    <div class="pdf-page-footer">
+        <strong style="color:#7c3aed;">Finance App</strong>
+        &nbsp;&middot;&nbsp; Aportaciones a Meta
+        &nbsp;&middot;&nbsp; P&#225;gina <pdf:pagenumber> de <pdf:pagecount>
+    </div>
+</body>
+</html>

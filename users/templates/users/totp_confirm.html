@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Confirmar 2FA{% endblock %}
+{% block content %}
+<div class="col-md-4 mx-auto">
+  <div class="card">
+    <div class="card-body text-center">
+      <div class="fs-1 mb-2">🔑</div>
+      <h4>Confirma el código</h4>
+      <p class="text-muted small">Ingresa el código de 6 dígitos que muestra tu app autenticadora.</p>
+      {% if messages %}
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags }} py-2">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+      <form method="post" autocomplete="off">
+        {% csrf_token %}
+        <input type="text" name="code" class="form-control form-control-lg text-center letter-spacing-wide mb-3"
+               inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autofocus required>
+        <button class="btn btn-success w-100">Activar 2FA</button>
+        <a href="{% url 'users:profile' %}" class="btn btn-link w-100 mt-1">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

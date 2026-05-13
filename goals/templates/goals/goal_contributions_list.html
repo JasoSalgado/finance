@@ -1,0 +1,239 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+  .contrib-wrap {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 2px 16px rgba(0,0,0,.06);
+    border: 1px solid #f1f5f9;
+  }
+
+  .contrib-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .contrib-title   { font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 0; }
+  .contrib-subtitle { font-size: .82rem; color: #94a3b8; margin: 3px 0 0; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 600px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-box {
+    background: linear-gradient(135deg, #f8faff 0%, #f3f0ff 100%);
+    border: 1px solid rgba(99,102,241,.12);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-box .lbl { font-size: .7rem; font-weight: 600; text-transform: uppercase;
+                   letter-spacing: .06em; color: #94a3b8; margin-bottom: 4px; }
+  .stat-box .val { font-size: 1.2rem; font-weight: 700;
+                   background: linear-gradient(135deg, #6366f1, #8b5cf6);
+                   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+                   background-clip: text; }
+
+  .chart-area { position: relative; height: 320px; }
+
+  .tab-btns  { display: flex; gap: 6px; }
+  .tab-btn {
+    padding: 5px 14px; font-size: .78rem; font-weight: 600;
+    border-radius: 20px; border: 1.5px solid #e2e8f0;
+    background: #fff; color: #64748b; cursor: pointer; transition: all .15s;
+  }
+  .tab-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 260px;
+    color: #cbd5e1; gap: 10px;
+  }
+  .empty-state .icon { font-size: 2.5rem; }
+  .empty-state p { font-size: .9rem; text-align: center; margin: 0; }
+</style>
+
+<div class="contrib-wrap">
+  {% if chart_data %}
+
+  <div class="contrib-header">
+    <div>
+      <p class="contrib-title">📊 Aportaciones</p>
+      <p class="contrib-subtitle">Historial de contribuciones a esta meta</p>
+    </div>
+    <div class="tab-btns">
+      <button class="tab-btn active" onclick="setMode('bar',this)">Barras</button>
+      <button class="tab-btn" onclick="setMode('line',this)">Línea</button>
+      <button class="tab-btn" onclick="setMode('cumulative',this)">Acumulado</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="lbl">Total</div>
+      <div class="val">${{ total_contributions|floatformat:2 }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Aportaciones</div>
+      <div class="val">{{ contributions.count }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Promedio</div>
+      <div class="val">${{ avg_contribution|floatformat:2 }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Máximo</div>
+      <div class="val">${{ max_contribution|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-area">
+    <canvas id="contribChart"></canvas>
+  </div>
+
+  <script>
+  (function() {
+    const rawAmounts = [{% for b in chart_data %}{{ b.amount }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    const labels     = [{% for b in chart_data %}"{{ b.date }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+
+    // Cumulative series
+    const cumulative = rawAmounts.reduce((acc, v, i) => {
+      acc.push(parseFloat(((acc[i-1] || 0) + v).toFixed(2)));
+      return acc;
+    }, []);
+
+    const PURPLE = 'rgba(99,102,241,1)';
+    const PURPLE_SOFT = 'rgba(99,102,241,0.15)';
+    const VIOLET = 'rgba(139,92,246,1)';
+    const VIOLET_SOFT = 'rgba(139,92,246,0.12)';
+
+    function makeGradient(ctx, color) {
+      const g = ctx.createLinearGradient(0, 0, 0, 300);
+      g.addColorStop(0, color.replace('1)', '0.7)'));
+      g.addColorStop(1, color.replace('1)', '0.05)'));
+      return g;
+    }
+
+    const ctx = document.getElementById('contribChart').getContext('2d');
+    let chart;
+
+    function buildDataset(mode) {
+      if (mode === 'cumulative') {
+        return {
+          label: 'Acumulado ($)',
+          data: cumulative,
+          borderColor: VIOLET,
+          backgroundColor: ctx => makeGradient(ctx.chart.ctx, VIOLET),
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: VIOLET,
+          pointRadius: 5,
+          pointHoverRadius: 8,
+          borderWidth: 2.5,
+        };
+      }
+      if (mode === 'line') {
+        return {
+          label: 'Monto por aportación ($)',
+          data: rawAmounts,
+          borderColor: PURPLE,
+          backgroundColor: ctx => makeGradient(ctx.chart.ctx, PURPLE),
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: PURPLE,
+          pointRadius: 5,
+          pointHoverRadius: 8,
+          borderWidth: 2.5,
+        };
+      }
+      // bar
+      return {
+        label: 'Monto ($)',
+        data: rawAmounts,
+        backgroundColor: rawAmounts.map((_, i) =>
+          i % 2 === 0 ? 'rgba(99,102,241,0.82)' : 'rgba(139,92,246,0.82)'
+        ),
+        hoverBackgroundColor: PURPLE,
+        borderRadius: 7,
+        borderSkipped: false,
+        borderWidth: 0,
+      };
+    }
+
+    function buildChart(mode) {
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: mode === 'bar' ? 'bar' : 'line',
+        data: { labels, datasets: [buildDataset(mode)] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 500, easing: 'easeOutQuart' },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1e293b',
+              titleColor: '#94a3b8',
+              bodyColor: '#f8fafc',
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                label: ctx => ' $' + ctx.parsed.y.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#94a3b8', font: { size: 11, weight: '500' } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(148,163,184,0.12)', drawBorder: false },
+              border: { dash: [4,4] },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: v => '$' + v.toLocaleString('en-US')
+              }
+            }
+          }
+        }
+      });
+    }
+
+    let currentMode = 'bar';
+    window.setMode = function(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      buildChart(mode);
+    };
+
+    buildChart('bar');
+  })();
+  </script>
+
+  {% else %}
+  <div class="contrib-header">
+    <div>
+      <p class="contrib-title">📊 Aportaciones</p>
+      <p class="contrib-subtitle">Historial de contribuciones</p>
+    </div>
+  </div>
+  <div class="empty-state">
+    <div class="icon">💰</div>
+    <p>Aún no hay aportaciones registradas.<br>¡Comienza a contribuir a tu meta!</p>
+  </div>
+  {% endif %}
+</div>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+{% block title %}Eliminar gasto{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Eliminar gasto</h2>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <p>¿Estás seguro de que deseas eliminar este gasto?</p>
+
+    <ul>
+      <li><strong>Monto:</strong> ${{ expense.amount|currency_format }}</li>
+      <li><strong>Categoría:</strong> {{ expense.category }}</li>
+      <li><strong>Descripción:</strong> {{ expense.description|default:"—" }}</li>
+      <li><strong>Fecha:</strong> {{ expense.date }}</li>
+    </ul>
+
+    <form method="post" class="mt-3">
+      {% csrf_token %}
+      <button class="btn btn-danger">Eliminar</button>
+      <a href="{% url 'expenses:list' %}" class="btn btn-secondary">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

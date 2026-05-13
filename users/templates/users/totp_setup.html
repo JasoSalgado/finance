@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Configurar 2FA{% endblock %}
+{% block content %}
+<div class="col-md-6 mx-auto">
+  <div class="card">
+    <div class="card-body">
+      <h3 class="mb-1">🔐 Activar autenticación de dos factores</h3>
+      <p class="text-muted small mb-4">
+        Protege tu cuenta con una segunda capa de seguridad usando una app autenticadora.
+      </p>
+
+      <h6>Paso 1 — Instala una app autenticadora</h6>
+      <p class="small text-muted mb-3">
+        Recomendamos <strong>Bitwarden</strong>, <strong>Aegis</strong> (Android), <strong>Raivo</strong> (iOS),
+        o cualquier app compatible con TOTP.
+      </p>
+
+      <h6>Paso 2 — Escanea el código QR</h6>
+      <div class="text-center my-3">
+        {% if qr_data %}
+          <img src="{{ qr_data }}" alt="QR Code 2FA" style="max-width:200px;">
+        {% else %}
+          <!-- Fallback: QR generado en el navegador con qrcode.js -->
+          <div id="qr-container" class="d-inline-block p-2 border rounded"></div>
+          <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+          <script>
+            new QRCode(document.getElementById("qr-container"), {
+              text: "{{ totp_uri|escapejs }}",
+              width: 200, height: 200,
+              colorDark: "#000", colorLight: "#fff",
+            });
+          </script>
+        {% endif %}
+      </div>
+
+      <p class="small text-muted text-center">
+        ¿No puedes escanear? Ingresa este código manualmente:<br>
+        <code class="fs-6 user-select-all">{{ secret }}</code>
+      </p>
+
+      <h6 class="mt-3">Paso 3 — Confirma con un código</h6>
+      <p class="small text-muted">Ingresa el código de 6 dígitos que muestra tu app para confirmar la configuración.</p>
+      <a href="{% url 'users:totp_confirm' %}" class="btn btn-primary w-100 mt-2">
+        Continuar → Ingresar código de confirmación
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

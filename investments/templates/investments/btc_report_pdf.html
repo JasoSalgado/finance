@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte BTC</title>
+    <style>
+        * { margin: 0; padding: 0; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #1a1a2e; background: #ffffff; }
+
+        @page {
+            size: letter;
+            margin: 0.65in 0.7in 0.8in 0.7in;
+        }
+
+        /* barra naranja BTC */
+        .header-bar { background-color: #f59e0b; height: 6px; margin-bottom: 22px; }
+
+        .header-table { width: 100%; margin-bottom: 28px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px; }
+        .header-table td { vertical-align: middle; }
+        .brand { font-size: 10px; font-weight: bold; color: #f59e0b; letter-spacing: 1.5px; text-transform: uppercase; }
+        .report-title { font-size: 26px; font-weight: bold; color: #0f172a; line-height: 1.2; margin-top: 4px; }
+        .report-subtitle { font-size: 11px; color: #64748b; margin-top: 3px; }
+        .header-right { text-align: right; font-size: 10px; color: #64748b; line-height: 1.8; }
+
+        .user-box { width: 100%; border: 1px solid #e2e8f0; margin-bottom: 20px; border-collapse: collapse; }
+        .user-box td { padding: 10px 16px; font-size: 11px; border-right: 1px solid #e2e8f0; vertical-align: top; }
+        .user-box td:last-child { border-right: none; }
+        .ub-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 4px; }
+        .ub-value { font-size: 12px; font-weight: bold; color: #0f172a; }
+
+        /* KPI CARDS — 4 columnas via table */
+        .kpi-table { width: 100%; border-collapse: collapse; margin-bottom: 22px; }
+        .kpi-card { padding: 14px 16px; border: 1px solid #e2e8f0; background-color: #f8fafc; vertical-align: top; border-top: 4px solid #94a3b8; }
+        .kpi-card.btc   { border-top-color: #f59e0b; background-color: #fffbeb; }
+        .kpi-card.green { border-top-color: #16a34a; background-color: #f0fdf4; }
+        .kpi-card.red   { border-top-color: #dc2626; background-color: #fef2f2; }
+        .kpi-card.blue  { border-top-color: #2563eb; background-color: #eff6ff; }
+        .kpi-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 7px; }
+        .kpi-value { font-size: 18px; font-weight: bold; color: #0f172a; }
+        .kpi-card.btc   .kpi-value { color: #d97706; }
+        .kpi-card.green .kpi-value { color: #16a34a; }
+        .kpi-card.red   .kpi-value { color: #dc2626; }
+        .kpi-card.blue  .kpi-value { color: #2563eb; }
+        .kpi-spacer { width: 6px; }
+
+        /* ANÁLISIS */
+        .analysis-box { width: 100%; border: 1px solid #fde68a; background-color: #fffbeb; margin-bottom: 22px; border-collapse: collapse; border-top: 3px solid #f59e0b; }
+        .analysis-box td { padding: 16px 18px; font-size: 11px; color: #374151; line-height: 1.8; vertical-align: top; }
+        .analysis-title { font-size: 11px; font-weight: bold; color: #92400e; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+
+        /* MÉTRICAS 2 cols */
+        .metrics-table { width: 100%; border-collapse: collapse; margin-bottom: 22px; }
+        .metric-cell { width: 50%; padding: 13px 15px; border: 1px solid #e2e8f0; vertical-align: top; background-color: #f8fafc; }
+        .metric-spacer { width: 6px; }
+        .metric-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 5px; }
+        .metric-value { font-size: 16px; font-weight: bold; color: #0f172a; }
+
+        .section-header { background-color: #f1f5f9; padding: 9px 14px; border-left: 4px solid #f59e0b; margin-bottom: 0; }
+        .section-header h3 { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #334155; }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 10.5px; }
+        .data-table thead tr { background-color: #0f172a; }
+        .data-table thead th { padding: 9px 10px; text-align: left; font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #e2e8f0; }
+        .data-table thead th.right { text-align: right; }
+        .data-table tbody tr { background-color: #ffffff; }
+        .data-table tbody tr.row-alt { background-color: #f8fafc; }
+        .data-table tbody td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #334155; vertical-align: middle; }
+        .data-table tbody td.right { text-align: right; }
+
+        .badge-buy  { font-size: 9px; font-weight: bold; padding: 2px 7px; border: 1px solid #bbf7d0; background-color: #dcfce7; color: #166534; }
+        .badge-sell { font-size: 9px; font-weight: bold; padding: 2px 7px; border: 1px solid #fecaca; background-color: #fee2e2; color: #991b1b; }
+
+        .empty-box { padding: 20px; border: 1px dashed #e2e8f0; text-align: center; color: #94a3b8; font-size: 12px; margin-bottom: 28px; }
+
+        .footer-bar { background-color: #f1f5f9; border-top: 2px solid #f59e0b; padding: 10px 0; text-align: center; margin-top: 30px; }
+        .footer-bar p { font-size: 9px; color: #94a3b8; line-height: 1.7; }
+        .footer-bar strong { color: #d97706; }
+
+        /* Footer fijo en cada página */
+        .pdf-page-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            border-top: 1px solid #e2e8f0;
+            padding: 6px 0;
+            text-align: center;
+            font-size: 9px;
+            color: #aaaaaa;
+            font-family: Helvetica, Arial, sans-serif;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+{% load decimal_format %}
+
+<div class="header-bar"></div>
+
+<table class="header-table">
+    <tr>
+        <td width="60%">
+            <div class="brand">Finance App &nbsp;&bull;&nbsp; Bitcoin</div>
+            <div class="report-title">Reporte de Inversiones BTC</div>
+            <div class="report-subtitle">Bitcoin Portfolio Analysis &middot; Generado el {{ report_date }}</div>
+        </td>
+        <td width="40%">
+            <div class="header-right">
+                <strong style="font-size:12px; color:#0f172a; display:block;">{{ user.get_full_name|default:user.username }}</strong>
+                {{ user.email|default:"" }}<br>
+                Inicio: {{ investment_start_date }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- USER BOX -->
+<table class="user-box">
+    <tr>
+        <td width="25%"><div class="ub-label">Usuario</div><div class="ub-value">{{ user.get_full_name|default:user.username }}</div></td>
+        <td width="25%"><div class="ub-label">Email</div><div class="ub-value" style="font-size:11px;">{{ user.email|default:"—" }}</div></td>
+        <td width="25%"><div class="ub-label">Inicio de Inversiones</div><div class="ub-value">{{ investment_start_date }}</div></td>
+        <td width="25%"><div class="ub-label">Total Transacciones</div><div class="ub-value">{{ analysis.transaction_count }}</div></td>
+    </tr>
+</table>
+
+<!-- KPI CARDS -->
+<table class="kpi-table">
+    <tr>
+        <td class="kpi-card btc">
+            <div class="kpi-label">BTC Disponible</div>
+            <div class="kpi-value">{{ analysis.btc_remaining|floatformat:8 }}</div>
+        </td>
+        <td class="kpi-spacer"></td>
+        <td class="kpi-card {% if total_profit >= 0 %}green{% else %}red{% endif %}">
+            <div class="kpi-label">{{ status }}</div>
+            <div class="kpi-value">${{ total_profit|floatformat:2 }}</div>
+        </td>
+        <td class="kpi-spacer"></td>
+        <td class="kpi-card {% if roi >= 0 %}green{% else %}red{% endif %}">
+            <div class="kpi-label">ROI</div>
+            <div class="kpi-value">{{ roi|floatformat:2 }}%</div>
+        </td>
+        <td class="kpi-spacer"></td>
+        <td class="kpi-card blue">
+            <div class="kpi-label">Precio Actual BTC</div>
+            <div class="kpi-value">${{ current_price|floatformat:2 }}</div>
+        </td>
+    </tr>
+</table>
+
+<!-- ANÁLISIS IA -->
+{% if include_metrics and analysis_text %}
+<table class="analysis-box">
+    <tr>
+        <td>
+            <div class="analysis-title">Análisis del Portafolio</div>
+            {{ analysis_text }}
+        </td>
+    </tr>
+</table>
+{% endif %}
+
+<!-- MÉTRICAS DETALLADAS -->
+{% if include_metrics %}
+<div class="section-header"><h3>Métricas Detalladas</h3></div>
+<table class="metrics-table" style="margin-top:0;">
+    <tr>
+        <td class="metric-cell">
+            <div class="metric-label">Total Invertido (USD)</div>
+            <div class="metric-value">${{ analysis.total_invested_with_commissions|floatformat:2 }}</div>
+        </td>
+        <td class="metric-spacer"></td>
+        <td class="metric-cell">
+            <div class="metric-label">Total BTC Comprado</div>
+            <div class="metric-value">{{ analysis.total_btc_bought|floatformat:8 }}</div>
+        </td>
+    </tr>
+    <tr style="height:6px;"><td colspan="3"></td></tr>
+    <tr>
+        <td class="metric-cell">
+            <div class="metric-label">Precio Promedio de Compra</div>
+            <div class="metric-value">${{ analysis.avg_buy_price|floatformat:2 }}</div>
+        </td>
+        <td class="metric-spacer"></td>
+        <td class="metric-cell">
+            <div class="metric-label">Total Comisiones Pagadas</div>
+            <div class="metric-value">${{ analysis.total_commissions|floatformat:2 }}</div>
+        </td>
+    </tr>
+    <tr style="height:6px;"><td colspan="3"></td></tr>
+    <tr>
+        <td class="metric-cell">
+            <div class="metric-label">BTC Vendido</div>
+            <div class="metric-value">{{ analysis.total_btc_sold|floatformat:8 }}</div>
+        </td>
+        <td class="metric-spacer"></td>
+        <td class="metric-cell">
+            <div class="metric-label">Ganancias Realizadas</div>
+            <div class="metric-value" style="color:{% if analysis.realized_profit >= 0 %}#16a34a{% else %}#dc2626{% endif %}">
+                ${{ analysis.realized_profit|floatformat:2 }}
+            </div>
+        </td>
+    </tr>
+</table>
+{% endif %}
+
+<!-- TABLA TRANSACCIONES -->
+<div class="section-header"><h3>Historial de Transacciones</h3></div>
+
+{% if transactions %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th style="width:25px;">#</th>
+            <th style="width:65px;">Fecha</th>
+            <th style="width:55px;">Tipo</th>
+            <th class="right" style="width:75px;">USD</th>
+            <th class="right" style="width:90px;">BTC</th>
+            <th class="right" style="width:75px;">Precio BTC</th>
+            <th class="right" style="width:65px;">Comisión</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tx in transactions %}
+        <tr{% if forloop.counter|divisibleby:2 %} class="row-alt"{% endif %}>
+            <td style="color:#94a3b8; font-size:10px;">{{ forloop.counter }}</td>
+            <td>{{ tx.date|date:"d/m/Y" }}</td>
+            <td>
+                {% if tx.transaction_type == 'BUY' %}
+                    <span class="badge-buy">Compra</span>
+                {% else %}
+                    <span class="badge-sell">Venta</span>
+                {% endif %}
+            </td>
+            <td class="right" style="font-weight:600;">${{ tx.usd_amount|floatformat:2 }}</td>
+            <td class="right" style="font-family:monospace; font-size:10px;">{{ tx.btc_amount|floatformat:8 }}</td>
+            <td class="right">${{ tx.btc_price_at_transaction|floatformat:2 }}</td>
+            <td class="right" style="color:#64748b;">${{ tx.commission_usd|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-box">No hay transacciones en el período seleccionado.</div>
+{% endif %}
+
+<div class="footer-bar">
+    <p><strong>Finance App</strong> &middot; Reporte confidencial de inversiones en Bitcoin<br>
+    Los datos son de referencia. No constituyen asesoramiento financiero. Generado el {{ report_date }}.</p>
+</div>
+
+
+    <!-- FIXED PAGE FOOTER — xhtml2pdf renders this on every page -->
+    <div class="pdf-page-footer">
+        <strong style="color:#f59e0b;">Finance App</strong>
+        &nbsp;&middot;&nbsp; Reporte Bitcoin
+        &nbsp;&middot;&nbsp; P&#225;gina <pdf:pagenumber> de <pdf:pagecount>
+    </div>
+</body>
+</html>

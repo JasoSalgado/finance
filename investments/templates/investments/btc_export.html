@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+
+{% block title %}Exportar Transacciones BTC{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Exportar Transacciones BTC</h2>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        
+        <h5 class="mb-4">Opciones de Exportación</h5>
+        
+        <form method="get" class="row g-3">
+          
+          <!-- Tipo de Transacción -->
+          <div class="col-md-6">
+            <label class="form-label">Tipo de Transacción</label>
+            <select name="transaction_type" class="form-select">
+              {% for value, label in transaction_types %}
+                <option value="{{ value }}" {% if request.GET.transaction_type == value %}selected{% endif %}>
+                  {{ label }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          
+          <!-- Fecha Desde -->
+          <div class="col-md-6">
+            <label class="form-label">Desde</label>
+            <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+          </div>
+          
+          <!-- Fecha Hasta -->
+          <div class="col-md-6">
+            <label class="form-label">Hasta</label>
+            <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+          </div>
+          
+          <!-- Opciones Adicionales -->
+          <div class="col-md-6">
+            <label class="form-label">Opciones</label>
+            <div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="include_metrics" id="include_metrics" 
+                       {% if request.GET.include_metrics == 'on' %}checked{% endif %}>
+                <label class="form-check-label" for="include_metrics">
+                  Incluir Métricas del Portafolio
+                </label>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Botones de Exportación -->
+          <div class="col-12">
+            <div class="d-flex gap-2 justify-content-between">
+              <div>
+                <button type="submit" formaction="{% url 'investments:export_csv' %}" class="btn btn-success">
+                  <i class="bi bi-file-earmark-csv"></i> Descargar CSV
+                </button>
+                <button type="submit" formaction="{% url 'investments:export_pdf' %}" class="btn btn-danger">
+                  <i class="bi bi-file-earmark-pdf"></i> Descargar PDF
+                </button>
+              </div>
+              <a href="{% url 'investments:list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Volver
+              </a>
+            </div>
+          </div>
+          
+        </form>
+        
+      </div>
+    </div>
+  </div>
+  
+  <!-- Información -->
+  <div class="col-lg-4">
+    <div class="card bg-light shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="mb-3"><i class="bi bi-info-circle"></i> Información</h6>
+        <small class="text-muted">
+          <p><strong>CSV:</strong> Ideal para importar en Excel, Google Sheets u otros programas.</p>
+          <p><strong>PDF:</strong> Incluye análisis detallado, métricas y descripción de tu portafolio.</p>
+          <p>Usa los filtros para personalizar tu reporte.</p>
+        </small>
+      </div>
+    </div>
+    
+    <div class="card bg-info-light shadow-sm">
+      <div class="card-body">
+        <h6 class="mb-3"><i class="bi bi-lightbulb"></i> Consejos</h6>
+        <small class="text-muted">
+          <ul class="mb-0">
+            <li>Descarga reportes periódicamente</li>
+            <li>Incluye métricas para análisis completos</li>
+            <li>Filtra por período para comparar</li>
+          </ul>
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

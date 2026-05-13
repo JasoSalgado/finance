@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte de Gastos</title>
+    <style>
+        * { margin: 0; padding: 0; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #1a1a2e; background: #ffffff; }
+
+        @page {
+            size: letter;
+            margin: 0.65in 0.7in 0.8in 0.7in;
+        }
+
+        .header-bar { background-color: #dc2626; height: 6px; margin-bottom: 22px; }
+
+        .header-table { width: 100%; margin-bottom: 28px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px; }
+        .header-table td { vertical-align: middle; }
+        .brand { font-size: 10px; font-weight: bold; color: #dc2626; letter-spacing: 1.5px; text-transform: uppercase; }
+        .report-title { font-size: 26px; font-weight: bold; color: #0f172a; line-height: 1.2; margin-top: 4px; }
+        .report-subtitle { font-size: 11px; color: #64748b; margin-top: 3px; }
+        .header-right { text-align: right; font-size: 10px; color: #64748b; line-height: 1.8; }
+
+        .user-box { width: 100%; border: 1px solid #e2e8f0; margin-bottom: 24px; border-collapse: collapse; }
+        .user-box td { padding: 10px 16px; font-size: 11px; border-right: 1px solid #e2e8f0; vertical-align: top; }
+        .user-box td:last-child { border-right: none; }
+        .ub-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 4px; }
+        .ub-value { font-size: 12px; font-weight: bold; color: #0f172a; }
+
+        .summary-table { width: 100%; margin-bottom: 28px; border-collapse: collapse; }
+        .summary-card { width: 33%; padding: 16px 18px; border: 1px solid #e2e8f0; border-top: 4px solid #dc2626; background-color: #f8fafc; vertical-align: top; }
+        .summary-card.card-total { background-color: #fef2f2; }
+        .summary-card.card-count { border-top-color: #0ea5e9; }
+        .summary-card.card-cat   { border-top-color: #f59e0b; }
+        .card-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin-bottom: 8px; }
+        .card-value { font-size: 22px; font-weight: bold; color: #0f172a; }
+        .card-total .card-value { color: #dc2626; }
+
+        .section-header { background-color: #f1f5f9; padding: 9px 14px; border-left: 4px solid #dc2626; margin-bottom: 0; }
+        .section-header h3 { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #334155; }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 11px; }
+        .data-table thead tr { background-color: #0f172a; }
+        .data-table thead th { padding: 10px 12px; text-align: left; font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #e2e8f0; }
+        .data-table thead th.right { text-align: right; }
+        .data-table tbody tr { background-color: #ffffff; }
+        .data-table tbody tr.row-alt { background-color: #f8fafc; }
+        .data-table tbody td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; color: #334155; vertical-align: middle; }
+        .data-table tbody td.right { text-align: right; }
+        .amount-negative { font-weight: bold; color: #dc2626; }
+        .badge-expense { font-size: 9px; font-weight: bold; padding: 2px 7px; border: 1px solid #fecaca; background-color: #fee2e2; color: #991b1b; }
+
+        .empty-box { padding: 20px; border: 1px dashed #e2e8f0; text-align: center; color: #94a3b8; font-size: 12px; margin-bottom: 28px; }
+
+        .footer-bar { background-color: #f1f5f9; border-top: 2px solid #dc2626; padding: 10px 0; text-align: center; margin-top: 30px; }
+        .footer-bar p { font-size: 9px; color: #94a3b8; line-height: 1.7; }
+        .footer-bar strong { color: #dc2626; }
+
+        /* Footer fijo en cada página */
+        .pdf-page-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            border-top: 1px solid #e2e8f0;
+            padding: 6px 0;
+            text-align: center;
+            font-size: 9px;
+            color: #aaaaaa;
+            font-family: Helvetica, Arial, sans-serif;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+{% load decimal_format %}
+
+<div class="header-bar"></div>
+
+<table class="header-table">
+    <tr>
+        <td width="60%">
+            <div class="brand">Finance App</div>
+            <div class="report-title">Reporte de Gastos</div>
+            <div class="report-subtitle">Expense Statement &middot; Generado el {{ report_date }}</div>
+        </td>
+        <td width="40%">
+            <div class="header-right">
+                <strong style="font-size:12px; color:#0f172a; display:block;">{{ user.get_full_name|default:user.username }}</strong>
+                {{ user.email|default:"" }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<table class="user-box">
+    <tr>
+        <td width="34%"><div class="ub-label">Usuario</div><div class="ub-value">{{ user.get_full_name|default:user.username }}</div></td>
+        <td width="33%"><div class="ub-label">Correo electrónico</div><div class="ub-value">{{ user.email|default:"—" }}</div></td>
+        <td width="33%"><div class="ub-label">Fecha del reporte</div><div class="ub-value">{{ report_date }}</div></td>
+    </tr>
+</table>
+
+<table class="summary-table">
+    <tr>
+        <td class="summary-card card-total">
+            <div class="card-label">Total de Gastos</div>
+            <div class="card-value">${{ total_expenses|currency_format }}</div>
+        </td>
+        <td width="8px"></td>
+        <td class="summary-card card-count">
+            <div class="card-label">Transacciones</div>
+            <div class="card-value">{{ expenses|length }}</div>
+        </td>
+        <td width="8px"></td>
+        <td class="summary-card card-cat">
+            <div class="card-label">Período</div>
+            <div class="card-value" style="font-size:14px;">{{ report_date }}</div>
+        </td>
+    </tr>
+</table>
+
+<div class="section-header"><h3>Detalle de Transacciones</h3></div>
+
+{% if expenses %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th style="width:30px;">#</th>
+            <th style="width:80px;">Fecha</th>
+            <th style="width:110px;">Categoría</th>
+            <th>Descripción</th>
+            <th class="right" style="width:90px;">Monto</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for expense in expenses %}
+        <tr{% if forloop.counter|divisibleby:2 %} class="row-alt"{% endif %}>
+            <td style="color:#94a3b8; font-size:10px;">{{ forloop.counter }}</td>
+            <td>{{ expense.date|date:"d/m/Y" }}</td>
+            <td>{% if expense.category %}<span class="badge-expense">{{ expense.category|truncatechars:18 }}</span>{% else %}<span style="color:#94a3b8;">—</span>{% endif %}</td>
+            <td>{{ expense.description|default:"—"|truncatechars:60 }}</td>
+            <td class="right amount-negative">${{ expense.amount|currency_format }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+            <td colspan="4" style="text-align:right; font-weight:bold; padding:11px 12px; background-color:#fef2f2; font-size:10px; color:#334155; text-transform:uppercase; letter-spacing:0.5px;">Total</td>
+            <td class="right" style="font-weight:bold; font-size:14px; background-color:#fef2f2; color:#dc2626; padding:11px 12px;">${{ total_expenses|currency_format }}</td>
+        </tr>
+    </tbody>
+</table>
+{% else %}
+<div class="empty-box">No hay gastos registrados en el período seleccionado.</div>
+{% endif %}
+
+<div class="footer-bar">
+    <p><strong>Finance App</strong> &middot; Reporte confidencial de gastos<br>
+    Documento generado automáticamente el {{ report_date }}. Uso exclusivo del usuario.</p>
+</div>
+
+
+    <!-- FIXED PAGE FOOTER — xhtml2pdf renders this on every page -->
+    <div class="pdf-page-footer">
+        <strong style="color:#dc2626;">Finance App</strong>
+        &nbsp;&middot;&nbsp; Reporte de Gastos
+        &nbsp;&middot;&nbsp; P&#225;gina <pdf:pagenumber> de <pdf:pagecount>
+    </div>
+</body>
+</html>

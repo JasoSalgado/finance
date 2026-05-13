@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+{% block title %}Precio BTC{% endblock %}
+{% block content %}
+<h2>Precio actual de BTC</h2>
+
+{% if price %}
+<div class="alert alert-info alert-auto-dismiss mt-3">
+  <strong>Precio actualizado:</strong> ${{ price.price_usd|currency_format:2 }} USD
+</div>
+{% else %}
+<div class="alert alert-warning alert-auto-dismiss mt-3">
+  No se pudo obtener el precio actual.
+</div>
+{% endif %}
+
+<a href="{% url 'investments:list' %}" class="btn btn-primary mt-3">Volver</a>
+{% endblock %}

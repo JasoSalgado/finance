@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+
+{% block title %}Metas financieras{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="section-title">Metas financieras</h2>
+    <a href="{% url 'goals:create' %}" class="btn btn-primary">Nueva meta</a>
+</div>
+
+<div class="row g-3">
+    {% for goal in goals %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="fw-bold">{{ goal.title }}</h5>
+
+                <p class="text-muted mb-1">Objetivo: ${{ goal.target_amount|currency_format }}</p>
+                <p class="text-muted mb-1">Ahorrado: ${{ goal.current_amount|currency_format }}</p>
+
+                <div class="progress my-2" style="height: 10px;">
+                    <div class="progress-bar 
+                        {% if goal.progress >= 100 %}bg-success{% else %}bg-primary{% endif %}"
+                        role="progressbar"
+                        style="width: {{ goal.progress }}%;">
+                    </div>
+                </div>
+
+                <p class="fw-semibold">{{ goal.progress|percentage_format }} completado</p>
+
+                <div class="d-flex justify-content-between mt-3">
+                    <a href="{% url 'goals:contributions' goal.id %}" class="btn btn-info btn-sm">Aportaciones</a>
+                    <a href="{% url 'goals:contribute' goal.id %}" class="btn btn-success btn-sm">Aportar</a>
+                    <a href="{% url 'goals:edit' goal.id %}" class="btn btn-warning btn-sm">Editar</a>
+                    <a href="{% url 'goals:delete' goal.id %}" class="btn btn-danger btn-sm">Eliminar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-center mt-4">No tienes metas registradas.</p>
+    {% endfor %}
+</div>
+{% if notifications %}
+<div class="alert alert-info alert-auto-dismiss">
+  <ul class="mb-0">
+    {% for n in notifications %}
+    <li>{{ n }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% endblock %}

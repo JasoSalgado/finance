@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Desactivar 2FA{% endblock %}
+{% block content %}
+<div class="col-md-4 mx-auto">
+  <div class="card border-danger">
+    <div class="card-body text-center">
+      <div class="fs-1 mb-2">⚠️</div>
+      <h4>Desactivar 2FA</h4>
+      <p class="text-muted small">
+        Confirma tu contraseña para desactivar la autenticación de dos factores.
+        Tu cuenta quedará menos protegida.
+      </p>
+      {% if messages %}
+        {% for m in messages %}
+          <div class="alert alert-danger py-2">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="password" name="password" class="form-control mb-3"
+               placeholder="Contraseña actual" autofocus required>
+        <button class="btn btn-danger w-100">Sí, desactivar 2FA</button>
+        <a href="{% url 'users:profile' %}" class="btn btn-link w-100">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

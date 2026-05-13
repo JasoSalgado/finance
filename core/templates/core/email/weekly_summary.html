@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 24px; color: #1e293b; }
+    .card { background: #fff; border-radius: 10px; padding: 28px; max-width: 560px; margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h1 { color: #4f46e5; font-size: 1.4rem; margin-bottom: 4px; }
+    .subtitle { color: #64748b; font-size: .875rem; margin-bottom: 24px; }
+    .metrics { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .metric { flex: 1; min-width: 120px; background: #f8fafc; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #e2e8f0; }
+    .metric .label { font-size: .75rem; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+    .metric .value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .green  { color: #16a34a; }
+    .red    { color: #dc2626; }
+    .indigo { color: #4f46e5; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; margin-bottom: 20px; }
+    th { background: #4f46e5; color: #fff; padding: 8px 12px; text-align: left; }
+    td { padding: 7px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .budget-bar { height: 8px; border-radius: 4px; background: #e2e8f0; margin-top: 4px; }
+    .budget-bar-fill { height: 8px; border-radius: 4px; }
+    .bar-ok      { background: #16a34a; }
+    .bar-warning { background: #d97706; }
+    .bar-danger  { background: #dc2626; }
+    .footer { text-align: center; color: #94a3b8; font-size: .75rem; margin-top: 24px; }
+    .btn { display: inline-block; background: #4f46e5; color: #fff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 600; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>📊 Tu resumen semanal</h1>
+  <p class="subtitle">Semana del {{ week_start }} al {{ week_end }} &nbsp;·&nbsp; Finance App</p>
+
+  <!-- Métricas principales -->
+  <div class="metrics">
+    <div class="metric">
+      <div class="label">Ingresos semana</div>
+      <div class="value green">${{ week_income|floatformat:2 }}</div>
+    </div>
+    <div class="metric">
+      <div class="label">Gastos semana</div>
+      <div class="value red">${{ week_expenses|floatformat:2 }}</div>
+    </div>
+    <div class="metric">
+      <div class="label">Balance total</div>
+      <div class="value {% if balance >= 0 %}green{% else %}red{% endif %}">${{ balance|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  <!-- Gastos por categoría (semana) -->
+  {% if top_categories %}
+  <h3 style="font-size:.9rem;margin-bottom:8px;">🛒 Top gastos de la semana</h3>
+  <table>
+    <tr><th>Categoría</th><th>Monto</th></tr>
+    {% for cat in top_categories %}
+    <tr><td>{{ cat.category }}</td><td>${{ cat.total|floatformat:2 }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <!-- Presupuestos -->
+  {% if budgets_data %}
+  <h3 style="font-size:.9rem;margin-bottom:8px;">💰 Estado de presupuestos</h3>
+  {% for item in budgets_data %}
+  <div style="margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;">
+      <span style="font-size:.875rem;">{{ item.budget.category }}</span>
+      <span style="font-size:.75rem;color:#64748b;">${{ item.spent|floatformat:2 }} / ${{ item.budget.amount|floatformat:2 }}</span>
+    </div>
+    <div class="budget-bar">
+      <div class="budget-bar-fill bar-{{ item.status }}" style="width:{{ item.pct }}%;"></div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <!-- Metas -->
+  {% if goals %}
+  <h3 style="font-size:.9rem;margin-bottom:8px;">🎯 Progreso de metas</h3>
+  <table>
+    <tr><th>Meta</th><th>Progreso</th><th>Estado</th></tr>
+    {% for g in goals %}
+    <tr>
+      <td>{{ g.title }}</td>
+      <td>{{ g.progress|floatformat:1 }}%</td>
+      <td>{% if g.is_completed %}✓ Completada{% else %}En progreso{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <div style="text-align:center;">
+    <a href="{{ app_url }}" class="btn">Ver mi dashboard →</a>
+  </div>
+
+  <div class="footer">
+    Finance App &nbsp;·&nbsp; Resumen automático semanal<br>
+    Para dejar de recibir estos correos, cambia tus preferencias en el perfil.
+  </div>
+</div>
+</body>
+</html>

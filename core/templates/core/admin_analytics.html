@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+{% block title %}Analytics — Admin{% endblock %}
+{% block content %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+  * { font-family: 'DM Sans', sans-serif; }
+  code, .mono { font-family: 'DM Mono', monospace; }
+
+  .an-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%);
+    border-radius: 16px; padding: 1.75rem 2rem; margin-bottom: 1.5rem;
+    color: #fff; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .an-header h1 { font-size: 1.4rem; font-weight: 700; margin: 0; letter-spacing: -.03em; }
+  .an-header p  { font-size: .82rem; opacity: .65; margin: .2rem 0 0; }
+  .badge-admin  { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+                  border-radius: 20px; padding: .25rem .75rem; font-size: .75rem; font-weight: 600; }
+  .range-btns { display: flex; gap: 6px; }
+  .range-btn {
+    padding: .4rem 1rem; border-radius: 20px; border: 1.5px solid #e2e8f0;
+    background: #fff; color: #64748b; font-size: .8rem; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .range-btn.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  @media(max-width:768px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } }
+  .kpi-card {
+    background: #fff; border-radius: 14px; padding: 1.25rem 1.5rem;
+    border: 1px solid #f1f5f9; box-shadow: 0 2px 8px rgba(0,0,0,.04); transition: transform .15s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-card .kpi-label { font-size: .72rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4rem; }
+  .kpi-card .kpi-val   { font-size: 1.8rem; font-weight: 700; color: #1e293b; line-height: 1; margin-bottom: .2rem; }
+  .kpi-card .kpi-sub   { font-size: .75rem; color: #94a3b8; }
+  .kpi-accent { border-left: 3px solid #6366f1; }
+
+  .panel {
+    background: #fff; border-radius: 14px; padding: 1.5rem;
+    border: 1px solid #f1f5f9; box-shadow: 0 2px 8px rgba(0,0,0,.04); margin-bottom: 1.25rem;
+  }
+  .panel-title { font-size: .9rem; font-weight: 700; color: #1e293b; margin-bottom: 1.25rem; display:flex; align-items:center; gap:.5rem; }
+  .chart-wrap    { position: relative; height: 240px; }
+  .chart-wrap-sm { position: relative; height: 200px; }
+
+  /* ── User summary table ─────────────────────────────────── */
+  .user-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .user-table th { font-size: .72rem; font-weight: 600; color: #94a3b8; text-transform: uppercase;
+                   letter-spacing: .06em; padding: .6rem .75rem; border-bottom: 1.5px solid #f1f5f9;
+                   background: #f8fafc; }
+  .user-table td { padding: .65rem .75rem; border-bottom: 1px solid #f8fafc; color: #374151; vertical-align: middle; }
+  .user-table tr:hover td { background: #f8f9ff; }
+  .user-table tr:last-child td { border-bottom: none; }
+  .usr-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff; font-size: .7rem; font-weight: 700; margin-right: .5rem;
+  }
+  .bar-mini { height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); border-radius: 3px; transition: width .6s ease; }
+
+  /* ── Time-per-user breakdown ────────────────────────────── */
+  .tpu-wrap { display: flex; flex-direction: column; gap: .75rem; }
+  .tpu-user {
+    border: 1.5px solid #f1f5f9; border-radius: 12px; overflow: hidden;
+    cursor: pointer; transition: border-color .15s;
+  }
+  .tpu-user:hover { border-color: #c7d2fe; }
+  .tpu-user.open  { border-color: #6366f1; }
+  .tpu-header {
+    display: flex; align-items: center; gap: .75rem; padding: .9rem 1.25rem;
+    background: #fafbff; user-select: none;
+  }
+  .tpu-user.open .tpu-header { background: #f5f3ff; }
+  .tpu-uname  { font-weight: 700; font-size: .9rem; color: #1e293b; flex: 1; }
+  .tpu-total  { font-size: .82rem; font-weight: 600; color: #6366f1; }
+  .tpu-visits { font-size: .75rem; color: #94a3b8; margin-left: .5rem; }
+  .tpu-arrow  { font-size: .7rem; color: #94a3b8; transition: transform .2s; }
+  .tpu-user.open .tpu-arrow { transform: rotate(180deg); }
+
+  /* views breakdown inside each user */
+  .tpu-views { display: none; padding: .25rem 1.25rem 1rem; }
+  .tpu-user.open .tpu-views { display: block; }
+  .tpu-row {
+    display: flex; align-items: center; gap: .75rem; padding: .45rem 0;
+    border-bottom: 1px solid #f8fafc;
+  }
+  .tpu-row:last-child { border-bottom: none; }
+  .tpu-vname { font-size: .8rem; color: #374151; flex: 1; }
+  .tpu-vbar-wrap { width: 130px; }
+  .tpu-vbar { height: 5px; background: #f1f5f9; border-radius: 3px; overflow: hidden; }
+  .tpu-vbar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg,#6366f1,#8b5cf6); transition: width .5s ease; }
+  .tpu-vmin  { font-size: .78rem; color: #6366f1; font-weight: 600; width: 52px; text-align:right; }
+  .tpu-vvis  { font-size: .72rem; color: #94a3b8; width: 42px; text-align:right; }
+
+  /* ── User time chart ────────────────────────────────────── */
+  .utc-user-select {
+    display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem;
+  }
+  .utc-btn {
+    padding: .3rem .8rem; border-radius: 20px; border: 1.5px solid #e2e8f0;
+    background: #fff; color: #64748b; font-size: .75rem; font-weight: 600;
+    cursor: pointer; transition: all .15s; font-family: inherit;
+  }
+  .utc-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+  /* Heatmap */
+  .heatmap-grid { display: grid; grid-template-columns: 40px repeat(24, 1fr); gap: 3px; }
+  .hm-label { font-size: .65rem; color: #94a3b8; display: flex; align-items: center; font-weight: 500; }
+  .hm-cell {
+    aspect-ratio: 1; border-radius: 3px; cursor: pointer; transition: opacity .15s; position: relative;
+  }
+  .hm-cell:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; font-size: .65rem; padding: .2rem .5rem;
+    border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 10;
+  }
+  .hm-hour-labels { display: grid; grid-template-columns: 40px repeat(24, 1fr); gap: 3px; margin-bottom: 4px; }
+  .hm-hour-label  { font-size: .6rem; color: #cbd5e1; text-align: center; }
+
+  .filter-bar { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1.25rem; }
+  .filter-select { padding:.4rem .9rem; border:1.5px solid #e5e7eb; border-radius:8px; font-size:.82rem;
+                   font-family:inherit; background:#fff; color:#374151; cursor:pointer; outline:none; }
+  .filter-select:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.1); }
+
+  .loading { display:flex; align-items:center; justify-content:center; height:100px; color:#94a3b8; gap:.5rem; font-size:.85rem; }
+  .spinner { width:18px; height:18px; border:2px solid #e2e8f0; border-top-color:#6366f1; border-radius:50%; animation:spin .7s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .two-col   { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+  .three-col { display:grid; grid-template-columns:2fr 1fr; gap:1.25rem; }
+  @media(max-width:768px) { .two-col,.three-col { grid-template-columns:1fr; } }
+
+  .empty-state { text-align:center; padding:2.5rem 1rem; color:#94a3b8; }
+  .empty-state .es-icon { font-size:2.5rem; margin-bottom:.5rem; }
+  .empty-state p { font-size:.84rem; margin:0; }
+</style>
+
+<!-- Header -->
+<div class="an-header">
+  <div>
+    <h1>📊 Analytics de Uso</h1>
+    <p>Tiempo por usuario y vista · Solo administradores</p>
+  </div>
+  <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;">
+    <span class="badge-admin">🛡 Admin</span>
+    <div class="range-btns">
+      <button class="range-btn" onclick="setRange('7d',this)">7 días</button>
+      <button class="range-btn active" onclick="setRange('30d',this)">30 días</button>
+      <button class="range-btn" onclick="setRange('90d',this)">90 días</button>
+    </div>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-accent"><div class="kpi-label">Total visitas</div><div class="kpi-val" id="k-visits"><div class="spinner"></div></div><div class="kpi-sub" id="k-visits-sub"></div></div>
+  <div class="kpi-card kpi-accent"><div class="kpi-label">Usuarios activos</div><div class="kpi-val" id="k-users">—</div><div class="kpi-sub">en el periodo</div></div>
+  <div class="kpi-card kpi-accent"><div class="kpi-label">Resp. promedio</div><div class="kpi-val" id="k-resp">—</div><div class="kpi-sub">ms por request</div></div>
+  <div class="kpi-card kpi-accent"><div class="kpi-label">Requests lentos</div><div class="kpi-val" id="k-slow">—</div><div class="kpi-sub">> 1 000 ms</div></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECCIÓN PRINCIPAL: TIEMPO POR USUARIO POR VISTA
+═══════════════════════════════════════════════════════════════════ -->
+<div class="two-col" style="margin-bottom:1.25rem;">
+
+  <!-- Panel izquierdo: acordeón por usuario -->
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-title">
+      ⏱ Tiempo por usuario — desglose por vista
+      <span style="margin-left:auto;font-size:.72rem;color:#94a3b8;font-weight:400;">
+        tiempo total acumulado de navegación
+      </span>
+    </div>
+    <div id="tpu-container">
+      <div class="loading"><div class="spinner"></div> Cargando…</div>
+    </div>
+  </div>
+
+  <!-- Panel derecho: gráfica de barras por vista para usuario seleccionado -->
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-title">
+      📈 Distribución de tiempo
+      <span style="font-size:.75rem;color:#6366f1;font-weight:600;margin-left:auto;" id="utc-label">—</span>
+    </div>
+    <div class="utc-user-select" id="utc-user-btns">
+      <span style="font-size:.78rem;color:#94a3b8;">Haz clic en un usuario ←</span>
+    </div>
+    <div class="chart-wrap-sm">
+      <canvas id="userTimeChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Resumen tabla de usuarios activos -->
+<div class="panel">
+  <div class="panel-title">👥 Usuarios activos — resumen</div>
+  <div style="overflow-x:auto;">
+    <table class="user-table">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Visitas</th>
+          <th>Tiempo total</th>
+          <th>Resp. prom.</th>
+          <th>Última visita</th>
+          <th>Actividad relativa</th>
+        </tr>
+      </thead>
+      <tbody id="users-tbody">
+        <tr><td colspan="6"><div class="loading"><div class="spinner"></div> Cargando…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Gráficas de actividad -->
+<div class="three-col">
+  <div class="panel">
+    <div class="panel-title">📈 Actividad diaria <span style="margin-left:auto;font-size:.72rem;color:#94a3b8;font-weight:400;" id="daily-label"></span></div>
+    <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">⚡ Vistas más visitadas</div>
+    <div class="chart-wrap"><canvas id="viewsChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Heatmap + tiempo por vista -->
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-title">🗓 Mapa de calor — hora × día de la semana</div>
+    <div class="hm-hour-labels" id="hm-hours"></div>
+    <div class="heatmap-grid" id="heatmap"></div>
+    <div style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem;font-size:.72rem;color:#94a3b8;">
+      <span>Menos</span>
+      <div style="display:flex;gap:2px;">
+        {% for i in "12345" %}<div style="width:14px;height:14px;border-radius:3px;background:rgba(99,102,241,{{ forloop.counter }}20)"></div>{% endfor %}
+      </div>
+      <span>Más</span>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">⏱ Tiempo promedio por vista (ms)</div>
+    <div class="chart-wrap"><canvas id="timeChart"></canvas></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+let currentRange = '30d';
+let charts = {};
+let allData = null;
+let selectedUserId = null;   // para el chart de distribución
+
+// ── Fetch ─────────────────────────────────────────────────────
+async function fetchData() {
+  const params = new URLSearchParams({ range: currentRange });
+  const res = await fetch(`{% url 'core:analytics_api' %}?${params}`);
+  return await res.json();
+}
+
+// ── KPIs ─────────────────────────────────────────────────────
+function renderKPIs(kpis) {
+  document.getElementById('k-visits').textContent = kpis.total_visits.toLocaleString();
+  document.getElementById('k-visits-sub').textContent = `últimos ${kpis.days} días`;
+  document.getElementById('k-users').textContent = kpis.unique_users;
+  document.getElementById('k-resp').textContent  = kpis.avg_response_ms + ' ms';
+  document.getElementById('k-slow').textContent  = kpis.slow_requests;
+}
+
+// ── Users summary table ───────────────────────────────────────
+function renderUsersTable(users) {
+  const max = users.length ? Math.max(...users.map(u => u.visits)) : 1;
+  const tbody = document.getElementById('users-tbody');
+  if (!users.length) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="es-icon">📭</div><p>Sin datos en este periodo.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = users.map(u => {
+    const initials = u.user__username.slice(0,2).toUpperCase();
+    const pct = Math.round(u.visits / max * 100);
+    const hours = (u.total_min / 60).toFixed(1);
+    return `<tr>
+      <td><span class="usr-avatar">${initials}</span><strong>${u.user__username}</strong></td>
+      <td><span class="mono">${u.visits.toLocaleString()}</span></td>
+      <td><span class="mono">${u.total_min} min</span> <span style="font-size:.72rem;color:#94a3b8;">(${hours} h)</span></td>
+      <td><span class="mono">${u.avg_ms} ms</span></td>
+      <td style="font-size:.78rem;color:#94a3b8;">${u.last_seen}</td>
+      <td style="min-width:100px;"><div class="bar-mini"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Time-per-user accordion ───────────────────────────────────
+function renderUserTimeAccordion(breakdown) {
+  const container = document.getElementById('tpu-container');
+  if (!breakdown || !breakdown.length) {
+    container.innerHTML = '<div class="empty-state"><div class="es-icon">📭</div><p>Sin datos de navegación registrados todavía.<br>Navega por la app para generar estadísticas.</p></div>';
+    return;
+  }
+
+  const maxMin = Math.max(...breakdown.map(u => u.total_min), 0.01);
+
+  container.innerHTML = '<div class="tpu-wrap" id="tpu-wrap"></div>';
+  const wrap = document.getElementById('tpu-wrap');
+
+  breakdown.forEach((user, idx) => {
+    const initials = user.username.slice(0,2).toUpperCase();
+    const totalVisits = user.views.reduce((s, v) => s + v.visits, 0);
+    const hours = (user.total_min / 60).toFixed(1);
+    const maxViewMin = Math.max(...user.views.map(v => v.total_min), 0.01);
+
+    // Color badge por rank
+    const colors = ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444'];
+    const color = colors[idx % colors.length];
+
+    const viewRows = user.views.slice(0, 15).map(v => {
+      const pct = Math.round((v.total_min / maxViewMin) * 100);
+      const label = v.view_name.replace(/:/g, ' › ');
+      return `<div class="tpu-row">
+        <span class="tpu-vname">${label}</span>
+        <div class="tpu-vbar-wrap"><div class="tpu-vbar"><div class="tpu-vbar-fill" style="width:${pct}%;background:${color};opacity:.7;"></div></div></div>
+        <span class="tpu-vmin">${v.total_min} min</span>
+        <span class="tpu-vvis">${v.visits}×</span>
+      </div>`;
+    }).join('');
+
+    const div = document.createElement('div');
+    div.className = 'tpu-user';
+    div.dataset.uid = user.user_id;
+    div.innerHTML = `
+      <div class="tpu-header" onclick="toggleUser(this)">
+        <span class="usr-avatar" style="background:linear-gradient(135deg,${color},${color}cc);">${initials}</span>
+        <span class="tpu-uname">${user.username}</span>
+        <span class="tpu-total">${user.total_min} min <span style="color:#94a3b8;font-size:.72rem;">(${hours} h)</span></span>
+        <span class="tpu-visits">${totalVisits} visitas</span>
+        <span class="tpu-arrow">▼</span>
+      </div>
+      <div class="tpu-views">
+        <div style="display:flex;justify-content:space-between;font-size:.68rem;color:#94a3b8;padding:.25rem 0 .5rem;border-bottom:1px solid #f1f5f9;margin-bottom:.25rem;">
+          <span>Vista</span>
+          <span style="display:flex;gap:16px;"><span style="width:130px;">Proporción</span><span style="width:52px;text-align:right;">Tiempo</span><span style="width:42px;text-align:right;">Visitas</span></span>
+        </div>
+        ${viewRows}
+        ${user.views.length > 15 ? `<div style="font-size:.72rem;color:#94a3b8;text-align:center;padding:.5rem;">+${user.views.length - 15} vistas más…</div>` : ''}
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function toggleUser(headerEl) {
+  const card = headerEl.closest('.tpu-user');
+  const isOpen = card.classList.contains('open');
+
+  // Close all
+  document.querySelectorAll('.tpu-user').forEach(u => u.classList.remove('open'));
+
+  if (!isOpen) {
+    card.classList.add('open');
+    const uid = parseInt(card.dataset.uid);
+    renderUserTimeChart(uid);
+  } else {
+    selectedUserId = null;
+    document.getElementById('utc-label').textContent = '—';
+    if (charts.userTime) { charts.userTime.destroy(); delete charts.userTime; }
+  }
+}
+
+// ── User time distribution chart ──────────────────────────────
+function renderUserTimeChart(userId) {
+  if (!allData || !allData.user_time_breakdown) return;
+  const user = allData.user_time_breakdown.find(u => u.user_id === userId);
+  if (!user) return;
+
+  document.getElementById('utc-label').textContent = user.username;
+  selectedUserId = userId;
+
+  const top = user.views.slice(0, 12);
+  const labels = top.map(v => v.view_name.replace(/:/g,' › '));
+  const values = top.map(v => v.total_min);
+  const colors = top.map((_, i) => `hsla(${240 + i*18},70%,60%,0.8)`);
+
+  if (charts.userTime) charts.userTime.destroy();
+  const ctx = document.getElementById('userTimeChart').getContext('2d');
+  charts.userTime = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Minutos',
+        data: values,
+        backgroundColor: colors,
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e293b', cornerRadius: 8, padding: 10,
+          callbacks: {
+            label: ctx => ` ${ctx.raw} min · ${top[ctx.dataIndex].visits} visitas`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(148,163,184,.1)' }, ticks: { color:'#94a3b8', font:{size:10}, callback: v => v + ' min' } },
+        y: { grid: { display: false }, ticks: { color:'#374151', font:{size:9} } }
+      }
+    }
+  });
+}
+
+// ── Daily chart ───────────────────────────────────────────────
+function renderDailyChart(daily) {
+  const labels = daily.map(d => {
+    const dt = new Date(d.day + 'T00:00:00');
+    return dt.toLocaleDateString('es-MX', {month:'short', day:'numeric'});
+  });
+  document.getElementById('daily-label').textContent = `${daily.length} días`;
+
+  if (charts.daily) charts.daily.destroy();
+  const ctx = document.getElementById('dailyChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,220);
+  grad.addColorStop(0, 'rgba(99,102,241,0.4)');
+  grad.addColorStop(1, 'rgba(99,102,241,0.02)');
+
+  charts.daily = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Visitas', data: daily.map(d=>d.visits), borderColor:'#6366f1', backgroundColor:grad, fill:true, tension:.4, pointRadius:3, pointHoverRadius:6, borderWidth:2 },
+        { label:'Usuarios únicos', data: daily.map(d=>d.unique_users), borderColor:'#f59e0b', backgroundColor:'transparent', tension:.4, pointRadius:2, borderWidth:1.5, borderDash:[4,3] },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ font:{size:11}, usePointStyle:true } }, tooltip:{ backgroundColor:'#1e293b', cornerRadius:8, padding:10 } },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#94a3b8', font:{size:10}, maxTicksLimit:10} },
+        y:{ beginAtZero:true, grid:{color:'rgba(148,163,184,.1)'}, ticks:{color:'#94a3b8', font:{size:10}} }
+      }
+    }
+  });
+}
+
+// ── Top views chart ───────────────────────────────────────────
+function renderViewsChart(views) {
+  const top = views.slice(0,10);
+  if (charts.views) charts.views.destroy();
+  const ctx = document.getElementById('viewsChart').getContext('2d');
+  charts.views = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: top.map(v => v.view_name || 'unknown'),
+      datasets: [{ label:'Visitas', data: top.map(v=>v.visits),
+        backgroundColor:'rgba(99,102,241,0.75)', borderRadius:5, borderSkipped:false }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#1e293b', cornerRadius:8, padding:10,
+        callbacks:{ afterLabel: ctx => `  👥 ${top[ctx.dataIndex].unique_users} usuarios · ${top[ctx.dataIndex].avg_ms}ms` } } },
+      scales:{
+        x:{ grid:{color:'rgba(148,163,184,.1)'}, ticks:{color:'#94a3b8', font:{size:10}} },
+        y:{ grid:{display:false}, ticks:{color:'#374151', font:{size:10}} }
+      }
+    }
+  });
+}
+
+// ── Time per view chart ───────────────────────────────────────
+function renderTimeChart(views) {
+  const top = views.slice(0,10).sort((a,b)=>b.avg_ms - a.avg_ms);
+  if (charts.time) charts.time.destroy();
+  const ctx = document.getElementById('timeChart').getContext('2d');
+  charts.time = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: top.map(v=>v.view_name||'unknown'),
+      datasets: [{ label:'ms prom.', data:top.map(v=>v.avg_ms),
+        backgroundColor: top.map(v=>v.avg_ms>500?'rgba(239,68,68,0.7)':v.avg_ms>200?'rgba(245,158,11,0.7)':'rgba(34,197,94,0.7)'),
+        borderRadius:5, borderSkipped:false }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#1e293b', cornerRadius:8, padding:10 } },
+      scales:{
+        x:{ grid:{color:'rgba(148,163,184,.1)'}, ticks:{color:'#94a3b8', font:{size:10}, callback: v=>v+'ms'} },
+        y:{ grid:{display:false}, ticks:{color:'#374151', font:{size:10}} }
+      }
+    }
+  });
+}
+
+// ── Heatmap ───────────────────────────────────────────────────
+function renderHeatmap(heatmap) {
+  const days = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const maxVal = Math.max(1, ...Object.values(heatmap));
+  const hoursEl = document.getElementById('hm-hours');
+  hoursEl.innerHTML = '<div></div>' + Array.from({length:24},(_,h)=>`<div class="hm-hour-label">${h}</div>`).join('');
+  const grid = document.getElementById('heatmap');
+  grid.innerHTML = '';
+  days.forEach((day,di) => {
+    grid.innerHTML += `<div class="hm-label">${day}</div>`;
+    for (let h=0; h<24; h++) {
+      const val = heatmap[`${di}_${h}`] || 0;
+      const alpha = val ? (val/maxVal*0.85+0.05).toFixed(2) : '0.04';
+      grid.innerHTML += `<div class="hm-cell" style="background:rgba(99,102,241,${alpha});" data-tip="${day} ${h}:00 — ${val} visitas"></div>`;
+    }
+  });
+}
+
+// ── Load all ──────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById('k-visits').innerHTML = '<div class="spinner"></div>';
+  try {
+    const data = await fetchData();
+    allData = data;
+    renderKPIs(data.kpis);
+    renderUsersTable(data.active_users);
+    renderUserTimeAccordion(data.user_time_breakdown);
+    renderDailyChart(data.daily);
+    renderViewsChart(data.top_views);
+    renderTimeChart(data.top_views);
+    renderHeatmap(data.heatmap);
+  } catch(e) {
+    console.error(e);
+    document.getElementById('k-visits').textContent = 'Error';
+    document.getElementById('tpu-container').innerHTML = '<div class="empty-state"><div class="es-icon">⚠️</div><p>Error al cargar datos: ' + e.message + '</p></div>';
+  }
+}
+
+function setRange(r, btn) {
+  currentRange = r;
+  document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadAll();
+}
+
+loadAll();
+</script>
+
+{% endblock %}

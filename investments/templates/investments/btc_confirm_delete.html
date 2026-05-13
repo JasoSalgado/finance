@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load decimal_format %}
+{% block title %}Eliminar transacción BTC{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Eliminar transacción BTC</h2>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <p>¿Estás seguro de que deseas eliminar esta transacción?</p>
+
+    <ul>
+      <li><strong>Tipo:</strong> {{ transaction.transaction_type }}</li>
+      <li><strong>USD:</strong> ${{ transaction.usd_amount|currency_format }}</li>
+      <li><strong>BTC:</strong> {{ transaction.btc_amount }}</li>
+      <li><strong>Comisión:</strong> ${{ transaction.commission_usd|currency_format }}</li>
+      <li><strong>Precio BTC:</strong> ${{ transaction.btc_price_at_transaction|currency_format:2 }}</li>
+      <li><strong>Fecha:</strong> {{ transaction.date }}</li>
+    </ul>
+
+    <form method="post" class="mt-3">
+      {% csrf_token %}
+      <button class="btn btn-danger">Eliminar</button>
+      <a href="{% url 'investments:list' %}" class="btn btn-secondary">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
